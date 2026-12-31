@@ -43,20 +43,24 @@ let auth,db,ben,yon,sekme;
 const hata=e=>alert('İşlem yapılamadı: '+e.message);
 const al=async q=>(await q.get()).docs.map(d=>({id:d.id,...d.data()}));
 try{firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();
-auth.onAuthStateChanged(u=>{if(!u)return girisEkrani();ben=u.email.split('@')[0];yon=ben==='yonetim';sekme=yon?'Bugün':'Giriş yap';ciz()});
+auth.onAuthStateChanged(u=>{if(!u)return vitrin();ben=u.email.split('@')[0];yon=ben==='yonetim';sekme=yon?'Bugün':'Giriş yap';ciz()});
 }catch(e){app.textContent='Firebase ayarı eksik: ayar.js dosyasını doldur.'}
 function girisEkrani(){app.innerHTML=`<div class="giris"><img src="logo.jpg" alt="Çakır Esports logosu"><h1>ÇAKIR ESPORTS</h1>
-<input id="ku" placeholder="Kullanıcı adı" autocapitalize="none"><input id="si" type="password" placeholder="Şifre"><button class="ana" id="gb">Giriş yap</button></div>`;
+<input id="ku" placeholder="Kullanıcı adı" autocapitalize="none"><input id="si" type="password" placeholder="Şifre"><button class="ana" id="gb">Giriş yap</button><p><button id="geri">Ana sayfaya dön</button></p></div>`;
+$('geri').onclick=vitrin;
 $('gb').onclick=()=>{const k=$('ku').value.trim().replace(/[İIı]/g,'i').toLowerCase();
 auth.signInWithEmailAndPassword(k+ALAN,$('si').value).catch(()=>alert('Kullanıcı adı veya şifre yanlış.'))}}
 async function ciz(){
-const S=yon?['Bugün','Haftalık','Aylık','Gizli notlar','Duyurular']:['Giriş yap','Haftalık','Aylık','Yönetime not'];
+const S=yon?['Bugün','Haftalık','Aylık','Gizli notlar','Duyurular','Vitrin','Başvurular','Öneriler']:['Giriş yap','Haftalık','Aylık','Yönetime not'];
 app.innerHTML=`<header><img src="logo.jpg" alt=""><h1>${yon?'Yönetim':esc(AD(ben))}</h1><button id="ck">Çıkış</button></header>
 <nav>${S.map(s=>`<button class="${s===sekme?'on':''}">${s==='Giriş yap'?'Bugünkü giriş':s}</button>`).join('')}</nav><section id="ic">Yükleniyor…</section>`;
 $('ck').onclick=()=>auth.signOut();
 app.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{sekme=S[i];ciz()});
 const ic=$('ic');
 try{
+if(sekme==='Vitrin')return await vitrinYonet(ic);
+if(sekme==='Başvurular')return await gelen(ic,'basvurular','Başvurular');
+if(sekme==='Öneriler')return await gelen(ic,'oneriler','Öneriler');
 if(sekme==='Duyurular')return await duyuru(ic);
 if(sekme==='Gizli notlar')return await notlar(ic);
 if(sekme==='Yönetime not')return notYaz(ic);
@@ -113,4 +117,33 @@ ic.innerHTML='<h2>Gizli notlar</h2>'+(l.map(x=>`<div class="satir"><b>${esc(AD(x
 async function duyuru(ic){const l=await duyuruListe();
 ic.innerHTML=`<h2>Yeni duyuru</h2><textarea id="dy" rows="3"></textarea><button class="ana" id="dg">Duyuruyu yayınla</button><h2>Yayındakiler</h2>${l.map(x=>dSatir(x)+`<button data-sil="${x.id}">Sil</button>`).join('')}`;
 $('dg').onclick=async()=>{const metin=$('dy').value.trim();if(!metin)return;try{await db.collection('duyurular').add({metin,zaman:Date.now()});ciz()}catch(e){hata(e)}};silBagla(ic,'duyurular')}
+const belge=async id=>(await db.collection('ayarlar').doc(id).get()).data()||{};
+const sonucListe=()=>al(db.collection('sonuclar').orderBy('tarih','desc'));
+const sSatir=x=>`<div class="satir"><b>${esc(x.ad)}</b> <small>${esc(x.tarih)}</small><br>${+x.sira}. sıra, ${+x.kill} kill${x.odul?', ödül: '+esc(x.odul):''}</div>`;
+async function vitrin(){app.innerHTML=`<header><img src="logo.jpg" alt=""><h1>ÇAKIR ESPORTS</h1><button id="tg">Takım girişi</button></header><section id="v">Yükleniyor…</section>`;
+$('tg').onclick=girisEkrani;const v=$('v');
+try{const [a,k,s]=await Promise.all([belge('alim'),belge('kadro'),sonucListe()]);if(auth.currentUser||!v.isConnected)return;
+v.innerHTML=`<h2>Kadro</h2>${OYUNCULAR.map(o=>`<div class="satir"><b>${AD(o)}</b> <small>${esc(k[o])}</small></div>`).join('')}
+<h2>Sonuçlar</h2>${s.map(sSatir).join('')||'<p>Sonuçlar yakında eklenecek.</p>'}
+<h2>Oyuncu alımı</h2>${a.acik?'<label>Instagram kullanıcı adın<input id="ig" maxlength="31" autocapitalize="none"></label><button class="ana" id="bg">Başvuruyu gönder</button>':'<p>Oyuncu alımı şu an kapalı.</p>'}
+<h2>Yönetime öneri</h2><textarea id="on" rows="4" maxlength="500"></textarea><button class="ana" id="og">Öneriyi gönder</button>`;
+if(a.acik)$('bg').onclick=async()=>{const instagram=$('ig').value.trim().replace(/^@/,'').replace(/[İı]/g,'i').toLowerCase();
+if(!/^[a-z0-9._]{1,30}$/.test(instagram))return alert('Geçerli bir Instagram kullanıcı adı yaz.');
+try{await db.collection('basvurular').add({instagram,zaman:Date.now()});$('ig').value='';alert('Başvurun gönderildi.')}catch(e){alert('Gönderilemedi. Alım kapanmış olabilir.')}};
+$('og').onclick=async()=>{const metin=$('on').value.trim();if(!metin)return;
+try{await db.collection('oneriler').add({metin,zaman:Date.now()});$('on').value='';alert('Önerin gönderildi.')}catch(e){hata(e)}}
+}catch(e){v.textContent='Sayfa şu an yüklenemedi. Biraz sonra tekrar dene.'}}
+async function vitrinYonet(ic){const [a,k,s]=await Promise.all([belge('alim'),belge('kadro'),sonucListe()]);
+ic.innerHTML=`<h2>Oyuncu alımı: ${a.acik?'açık':'kapalı'}</h2><button class="ana" id="at">${a.acik?'Alımı kapat':'Alımı aç'}</button>
+<h2>Sonuç ekle</h2><input id="ra" placeholder="Turnuva adı"><input id="rt" type="date" value="${gun()}"><input id="rs" type="number" placeholder="Sıralama"><input id="rk" type="number" placeholder="Toplam kill"><input id="ro" placeholder="Ödül (varsa)"><button class="ana" id="re">Sonucu ekle</button>
+${s.map(x=>sSatir(x)+`<button data-sil="${x.id}">Sil</button>`).join('')}
+<h2>Kadro rolleri</h2>${OYUNCULAR.map(o=>`<label>${AD(o)}<input id="r_${o}" value="${esc(k[o])}" placeholder="IGL, rusher, support…"></label>`).join('')}<button class="ana" id="kk">Rolleri kaydet</button>`;
+const yap=async f=>{try{await f();ciz()}catch(e){hata(e)}};
+$('at').onclick=()=>yap(()=>db.collection('ayarlar').doc('alim').set({acik:!a.acik}));
+$('re').onclick=()=>{if(!$('ra').value.trim()||!$('rt').value||!$('rs').value)return alert('Turnuva adı, tarih ve sıralama gerekli.');
+yap(()=>db.collection('sonuclar').add({ad:$('ra').value.trim(),tarih:$('rt').value,sira:+$('rs').value,kill:+$('rk').value,odul:$('ro').value.trim()}))};
+$('kk').onclick=()=>yap(()=>db.collection('ayarlar').doc('kadro').set(Object.fromEntries(OYUNCULAR.map(o=>[o,$('r_'+o).value.trim()]))));
+silBagla(ic,'sonuclar')}
+async function gelen(ic,kol,baslik){const l=await al(db.collection(kol).orderBy('zaman','desc').limit(100));
+ic.innerHTML=`<h2>${baslik}</h2>`+(l.map(x=>`<div class="satir">${x.instagram?`<a style="color:#fff" target="_blank" rel="noopener" href="https://instagram.com/${encodeURIComponent(x.instagram)}">@${esc(x.instagram)}</a>`:esc(x.metin)}<br><small>${new Date(x.zaman).toLocaleString('tr-TR')}</small><br><button data-sil="${x.id}">Sil</button></div>`).join('')||'<p>Henüz gelen yok.</p>');silBagla(ic,kol)}
 </script></body></html>
