@@ -1,6 +1,6 @@
 <!doctype html><html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>ÇAKIR ESPORTS | Takım Takip</title><link rel="icon" href="logo.jpg">
+<title>ÇAKIR ESPORTS | Takım Takip</title><link rel="icon" href="logo.jpg"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#000000"><link rel="apple-touch-icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--k:#ed1c24;--kk:#b51218;--g:#98999c;--y:#121212;--c:#2e2e2e;color-scheme:dark}
@@ -26,6 +26,7 @@ details{border-left:3px solid var(--k);background:var(--y);margin:8px 0;padding:
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="ayar.js"></script>
 <script>
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 const OYUNCULAR=['rexy','whiskeyy','waldo','genzo','vega','wanted'],ALAN='@cakiresports.app';
 const ANT={
 'Bireysel antrenman':'Joystick antrenmanı,Spray kontrolü,M416 spray,AUG spray,Pompalı,Lazer ile spray,3x / 4x spray,Yakın mesafe aim,Uzak mesafe aim,Jiggle hareketi,Crouch spray,Refleks çalışması',
