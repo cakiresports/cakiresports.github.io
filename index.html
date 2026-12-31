@@ -118,8 +118,11 @@ async function duyuru(ic){const l=await duyuruListe();
 ic.innerHTML=`<h2>Yeni duyuru</h2><textarea id="dy" rows="3"></textarea><button class="ana" id="dg">Duyuruyu yayınla</button><h2>Yayındakiler</h2>${l.map(x=>dSatir(x)+`<button data-sil="${x.id}">Sil</button>`).join('')}`;
 $('dg').onclick=async()=>{const metin=$('dy').value.trim();if(!metin)return;try{await db.collection('duyurular').add({metin,zaman:Date.now()});ciz()}catch(e){hata(e)}};silBagla(ic,'duyurular')}
 const belge=async id=>(await db.collection('ayarlar').doc(id).get()).data()||{};
-const sonucListe=()=>al(db.collection('sonuclar').orderBy('tarih','desc'));
-const sSatir=x=>`<div class="satir"><b>${esc(x.ad)}</b> <small>${esc(x.tarih)}</small><br>${+x.sira}. sıra, ${+x.kill} kill${x.odul?', ödül: '+esc(x.odul):''}</div>`;
+const sonucListe=()=>al(db.collection('sonuclar').orderBy('tarih','desc').limit(30));
+const sSatir=x=>`<div class="satir"><b>${esc(x.ad||'Maç sonucu')}</b> <small>${esc(x.tarih)}</small><br>${[x.sira?+x.sira+'. sıra':'',x.kill?+x.kill+' kill':'',x.odul?'ödül: '+esc(x.odul):''].filter(Boolean).join(', ')}${/^data:image\/jpeg;base64,[\w+\/=]+$/.test(x.foto)?`<img src="${x.foto}" alt="Sonuç fotoğrafı" loading="lazy" style="display:block;width:100%;margin:8px 0">`:''}</div>`;
+async function kucult(dosya){const r=await createImageBitmap(dosya);let en=1280,v;
+do{const o=Math.min(1,en/Math.max(r.width,r.height)),c=document.createElement('canvas');c.width=Math.round(r.width*o);c.height=Math.round(r.height*o);
+c.getContext('2d').drawImage(r,0,0,c.width,c.height);v=c.toDataURL('image/jpeg',.75);en*=.8}while(v.length>300000);return v}
 async function vitrin(){app.innerHTML=`<header><img src="logo.jpg" alt=""><h1>ÇAKIR ESPORTS</h1><button id="tg">Takım girişi</button></header><section id="v">Yükleniyor…</section>`;
 $('tg').onclick=girisEkrani;const v=$('v');
 try{const [a,k,s]=await Promise.all([belge('alim'),belge('kadro'),sonucListe()]);if(auth.currentUser||!v.isConnected)return;
@@ -135,13 +138,16 @@ try{await db.collection('oneriler').add({metin,zaman:Date.now()});$('on').value=
 }catch(e){v.textContent='Sayfa şu an yüklenemedi. Biraz sonra tekrar dene.'}}
 async function vitrinYonet(ic){const [a,k,s]=await Promise.all([belge('alim'),belge('kadro'),sonucListe()]);
 ic.innerHTML=`<h2>Oyuncu alımı: ${a.acik?'açık':'kapalı'}</h2><button class="ana" id="at">${a.acik?'Alımı kapat':'Alımı aç'}</button>
-<h2>Sonuç ekle</h2><input id="ra" placeholder="Turnuva adı"><input id="rt" type="date" value="${gun()}"><input id="rs" type="number" placeholder="Sıralama"><input id="rk" type="number" placeholder="Toplam kill"><input id="ro" placeholder="Ödül (varsa)"><button class="ana" id="re">Sonucu ekle</button>
+<h2>Sonuç ekle</h2><label>Sonuç fotoğrafı<input id="rf" type="file" accept="image/*"></label><input id="ra" placeholder="Turnuva adı (isteğe bağlı)"><input id="rt" type="date" value="${gun()}"><input id="rs" type="number" placeholder="Sıralama"><input id="rk" type="number" placeholder="Toplam kill"><input id="ro" placeholder="Ödül (varsa)"><button class="ana" id="re">Sonucu ekle</button>
 ${s.map(x=>sSatir(x)+`<button data-sil="${x.id}">Sil</button>`).join('')}
 <h2>Kadro rolleri</h2>${OYUNCULAR.map(o=>`<label>${AD(o)}<input id="r_${o}" value="${esc(k[o])}" placeholder="IGL, rusher, support…"></label>`).join('')}<button class="ana" id="kk">Rolleri kaydet</button>`;
 const yap=async f=>{try{await f();ciz()}catch(e){hata(e)}};
 $('at').onclick=()=>yap(()=>db.collection('ayarlar').doc('alim').set({acik:!a.acik}));
-$('re').onclick=()=>{if(!$('ra').value.trim()||!$('rt').value||!$('rs').value)return alert('Turnuva adı, tarih ve sıralama gerekli.');
-yap(()=>db.collection('sonuclar').add({ad:$('ra').value.trim(),tarih:$('rt').value,sira:+$('rs').value,kill:+$('rk').value,odul:$('ro').value.trim()}))};
+$('re').onclick=async()=>{const f=$('rf').files[0],ad=$('ra').value.trim();
+if(!f&&!ad)return alert('Bir fotoğraf seç veya turnuva adı yaz.');
+$('re').disabled=true;
+try{const foto=f?await kucult(f):'';await db.collection('sonuclar').add({ad,foto,tarih:$('rt').value||gun(),sira:+$('rs').value,kill:+$('rk').value,odul:$('ro').value.trim()});ciz()}
+catch(e){$('re').disabled=false;hata(e)}};
 $('kk').onclick=()=>yap(()=>db.collection('ayarlar').doc('kadro').set(Object.fromEntries(OYUNCULAR.map(o=>[o,$('r_'+o).value.trim()]))));
 silBagla(ic,'sonuclar')}
 async function gelen(ic,kol,baslik){const l=await al(db.collection(kol).orderBy('zaman','desc').limit(100));
