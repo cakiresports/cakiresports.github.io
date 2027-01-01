@@ -85,13 +85,13 @@ if(sekme==='Yönetime not')return notYaz(ic);
 let q=db.collection('gunluk');if(!yon)q=q.where('oyuncu','==',ben);else q=q.where('tarih','>=',gun(29));
 const v=await al(q);
 if(!yon&&sekme==='Giriş yap')await form(ic,v);
-else if(sekme==='Bugün'){bugun(ic,v);haftaninOyuncusu(v)}
-else{rapor(ic,v,sekme==='Haftalık'?7:30);indirDugme(ic,sekme+' rapor')}
+else if(sekme==='Bugün'){const b=birlestir(v,await macGetir(),OYUNCULAR);bugun(ic,b.filter(x=>x.giris));haftaninOyuncusu(b)}
+else{rapor(ic,birlestir(v,await macGetir(),yon?OYUNCULAR:[ben]),sekme==='Haftalık'?7:30);indirDugme(ic,sekme+' rapor')}
 }catch(e){ic.textContent='Veri alınamadı: '+e.message}}
 async function duyuruListe(){return (await al(db.collection('duyurular').orderBy('zaman','desc').limit(10)))}
 const dSatir=d=>`<div class="satir">${esc(d.metin)}<br><small>${new Date(d.zaman).toLocaleDateString('tr-TR')}</small></div>`;
 async function form(ic,v,tarih=gun()){
-const k={...v.find(x=>x.tarih===tarih)},d=await duyuruListe();await macDoldur(k,tarih);
+const k={...v.find(x=>x.tarih===tarih)},d=await duyuruListe();
 const eksik=[0,1,2,3,4,5,6].map(gun).filter(t=>!v.some(x=>x.tarih===t));
 const sec=(id,ad,l)=>`<label>${ad}<select id="${id}"><option value="">Seç</option>${l.map(o=>`<option ${String(k[id])===String(o)?'selected':''}>${o}</option>`).join('')}</select></label>`;
 const say=(id,ad)=>`<label>${ad}<input id="${id}" type="number" min="0" inputmode="numeric" value="${esc(k[id]??'')}"></label>`;
@@ -99,24 +99,22 @@ const yaz=(id,ad)=>`<label>${ad}<textarea id="${id}" maxlength="500">${esc(k[id]
 ic.innerHTML=`${eksik.includes(gun())?'<div class="uyari">Bugünkü girişini henüz yapmadın.</div>':''}
 ${eksik.length?`<small>Son 7 günde eksik: ${eksik.join(', ')}</small>`:''}
 ${d.length?'<h2>Duyurular</h2>'+d.slice(0,3).map(dSatir).join(''):''}
-<h2>Scrim</h2><label>Tarih<select id="tarih">${[0,1].map(g=>`<option value="${gun(g)}" ${gun(g)===tarih?'selected':''}>${g?'Dün':'Bugün'} (${gun(g)})</option>`).join('')}</select></label>
-${sec('scrim','Scrime girdin mi?',['Evet','Hayır'])}${say('mac','Scrim maç sayısı')}${say('kill','Toplam kill')}${say('hasar','Toplam hasar')}${say('wwcd','WWCD sayısı')}
+<h2>Tarih</h2><label>Tarih<select id="tarih">${[0,1].map(g=>`<option value="${gun(g)}" ${gun(g)===tarih?'selected':''}>${g?'Dün':'Bugün'} (${gun(g)})</option>`).join('')}</select></label>
 <h2>Antrenman</h2>${Object.entries(ANT).map(([g,l])=>`<details><summary>${g}</summary><div class="cip">${l.split(',').map(m=>`<label><input type="checkbox" value="${m}" ${(k.yapilan||[]).includes(m)?'checked':''}><span>${m}</span></label>`).join('')}</div></details>`).join('')}
 <h2>Günlük rapor</h2>${sec('katilim','Antrenmana katılım',['Tam katılım','Kısmi katılım','Katılım sağlanmadı'])}
-${sec('sure','Toplam antrenman süresi (saat)',[0,0.5,1,1.5,2,3,4,5,6,7,8])}${say('toplam','Oynanan toplam maç')}${sec('puan','Performansın (1-10)',[1,2,3,4,5,6,7,8,9,10])}
+${sec('sure','Toplam antrenman süresi (saat)',[0,0.5,1,1.5,2,3,4,5,6,7,8])}${sec('puan','Performansın (1-10)',[1,2,3,4,5,6,7,8,9,10])}
 ${yaz('gelisen','Bugün geliştirdiğim yön')}${yaz('hatalar','Bugün yaptığım hatalar')}${yaz('yarin','Yarın odaklanacağım konu')}
 <button class="ana" id="kaydet">${k.id?'Girişi güncelle':'Girişi kaydet'}</button>`;
 katla(ic);
 $('tarih').onchange=e=>form(ic,v,e.target.value);
 $('kaydet').onclick=async()=>{
-if(!$('scrim').value||!$('katilim').value)return alert('Scrim ve katılım alanlarını seç.');
+if(!$('katilim').value)return alert('Katılım alanını seç.');
 const o={oyuncu:ben,tarih};
-['scrim','katilim','gelisen','hatalar','yarin'].forEach(i=>o[i]=$(i).value);
-['mac','kill','hasar','wwcd','sure','toplam','puan'].forEach(i=>o[i]=Number($(i).value)||0);
-if(o.scrim==='Hayır')o.mac=o.kill=o.hasar=o.wwcd=0;
+['katilim','gelisen','hatalar','yarin'].forEach(i=>o[i]=$(i).value);
+['sure','puan'].forEach(i=>o[i]=Number($(i).value)||0);
 o.yapilan=[...ic.querySelectorAll('.cip input:checked')].map(x=>x.value);
-try{await db.collection('gunluk').doc(ben+'_'+tarih).set(o);alert('Giriş kaydedildi.');ciz()}catch(e){hata(e)}}}
-const detay=x=>`<details><summary>${esc(AD(x.oyuncu))}, ${esc(x.tarih)}</summary>Scrim: ${esc(x.scrim)}, ${+x.mac} maç, ${+x.kill} kill, ${+x.hasar} hasar, ${+x.wwcd} WWCD<br>Katılım: ${esc(x.katilim)}, ${+x.sure} saat, ${+x.toplam} toplam maç, performans ${+x.puan||'-'}<br>Yapılan (${(x.yapilan||[]).length}/${TOPLAM}): ${esc((x.yapilan||[]).join(', ')||'yok')}<br>Gelişen: ${esc(x.gelisen)}<br>Hatalar: ${esc(x.hatalar)}<br>Yarın: ${esc(x.yarin)}</details>`;
+try{await db.collection('gunluk').doc(ben+'_'+tarih).set(o,{merge:true});alert('Giriş kaydedildi.');ciz()}catch(e){hata(e)}}}
+const detay=x=>`<details><summary>${esc(AD(x.oyuncu))}, ${esc(x.tarih)}</summary>Maç: ${+x.mac||0}, ${+x.kill||0} kill, ${+x.asist||0} asist, ${+x.hasar||0} hasar, ${+x.wwcd||0} WWCD<br>Katılım: ${esc(x.katilim)}, ${+x.sure} saat, performans ${+x.puan||'-'}<br>Yapılan (${(x.yapilan||[]).length}/${TOPLAM}): ${esc((x.yapilan||[]).join(', ')||'yok')}<br>Gelişen: ${esc(x.gelisen)}<br>Hatalar: ${esc(x.hatalar)}<br>Yarın: ${esc(x.yarin)}</details>`;
 function bugun(ic,v){
 const yok=t=>OYUNCULAR.filter(o=>!v.some(x=>x.oyuncu===o&&x.tarih===t));
 const uy=(t,a)=>yok(t).length?`<div class="uyari">${a} giriş yapmayanlar: ${yok(t).map(AD).join(', ')}</div>`:'';
@@ -124,9 +122,9 @@ ic.innerHTML=uy(gun(),'Bugün')+uy(gun(1),'Dün')+'<h2>Bugünkü girişler</h2>'
 function rapor(ic,v,n){
 const s=v.filter(x=>x.tarih>=gun(n-1)),liste=yon?OYUNCULAR:[ben];
 const top=(l,a)=>l.reduce((t,x)=>t+(+x[a]||0),0);
-ic.innerHTML=`<h2>Son ${n} gün</h2><div class="tablo"><table><tr>${['Oyuncu','Giriş','Scrim günü','Scrim maçı','Kill','Kill/maç','Ort. hasar','WWCD','Toplam maç','Saat','Antrenman','Performans'].map(h=>`<th>${h}</th>`).join('')}</tr>
-${liste.map(o=>{const l=s.filter(x=>x.oyuncu===o),m=top(l,'mac'),p=l.filter(x=>x.puan);return `<tr>${[AD(o),l.length+'/'+n,l.filter(x=>x.scrim==='Evet').length,m,top(l,'kill'),m?(top(l,'kill')/m).toFixed(2):'-',m?Math.round(top(l,'hasar')/m):'-',top(l,'wwcd'),top(l,'toplam'),top(l,'sure'),l.length?Math.round(l.reduce((t,x)=>t+(x.yapilan||[]).length,0)/l.length/TOPLAM*100)+'%':'-',p.length?(top(p,'puan')/p.length).toFixed(1):'-'].map(h=>`<td>${h}</td>`).join('')}</tr>`}).join('')}</table></div>
-<h2>Gün gün kayıtlar</h2>${s.sort((a,b)=>b.tarih.localeCompare(a.tarih)).map(detay).join('')||'<p>Bu dönemde kayıt yok.</p>'}`}
+ic.innerHTML=`<h2>Son ${n} gün</h2><div class="tablo"><table><tr>${['Oyuncu','Giriş','Scrim günü','Scrim maçı','Kill','Kill/maç','Ort. hasar','WWCD','Asist','Ort. yaşam (dk)','Saat','Antrenman','Performans'].map(h=>`<th>${h}</th>`).join('')}</tr>
+${liste.map(o=>{const l=s.filter(x=>x.oyuncu===o),m=top(l,'mac'),p=l.filter(x=>x.puan);return `<tr>${[AD(o),l.filter(x=>x.giris).length+'/'+n,l.filter(x=>x.scrim==='Evet').length,m,top(l,'kill'),m?(top(l,'kill')/m).toFixed(2):'-',m?Math.round(top(l,'hasar')/m):'-',top(l,'wwcd'),top(l,'asist'),m?(top(l,'yasam')/m).toFixed(1):'-',top(l,'sure'),l.some(x=>x.giris)?Math.round(l.reduce((t,x)=>t+(x.yapilan||[]).length,0)/l.filter(x=>x.giris).length/TOPLAM*100)+'%':'-',p.length?(top(p,'puan')/p.length).toFixed(1):'-'].map(h=>`<td>${h}</td>`).join('')}</tr>`}).join('')}</table></div>
+<h2>Gün gün kayıtlar</h2>${s.filter(x=>x.giris||x.mac).sort((a,b)=>b.tarih.localeCompare(a.tarih)).map(detay).join('')||'<p>Bu dönemde kayıt yok.</p>'}`}
 function notYaz(ic){ic.innerHTML=`<h2>Yönetime gizli not</h2><p>Bunu yalnızca yönetim okuyabilir; diğer oyuncular göremez. İsmin nota eklenir.</p><textarea id="nt" rows="6" maxlength="1000"></textarea><button class="ana" id="ng">Notu gönder</button>`;
 $('ng').onclick=async()=>{const metin=$('nt').value.trim();if(!metin)return;
 try{await db.collection('notlar').add({oyuncu:ben,metin,zaman:Date.now()});$('nt').value='';alert('Not gönderildi.')}catch(e){hata(e)}}}
@@ -186,7 +184,7 @@ if(sekme==='Taktik'){const l=await al(db.collection('taktik').orderBy('zaman','d
 ic.innerHTML=(yon?'<h2>Taktik ekle</h2><select id="th">'+['Erangel','Miramar','Sanhok','Livik','Rondo','Genel'].map(h=>`<option>${h}</option>`).join('')+'</select><textarea id="tm" rows="5" placeholder="İniş, rotasyon, görevler"></textarea><button class="ana" id="te">Kaydet</button>':'')+'<h2>Taktik köşesi</h2>'+(l.map(x=>`<details><summary>${esc(x.harita)}, ${new Date(x.zaman).toLocaleDateString('tr-TR')}</summary><p style="white-space:pre-wrap">${esc(x.metin)}</p>${yon?`<button data-sil="${x.id}">Sil</button>`:''}</details>`).join('')||'<p>Henüz taktik yok.</p>');
 if(yon)$('te').onclick=()=>{const metin=$('tm').value.trim();if(metin)yap(()=>db.collection('taktik').add({harita:$('th').value,metin,zaman:Date.now()}))};
 return silBagla(ic,'taktik')}
-let q=db.collection('gunluk');q=yon?q.where('tarih','>=',gun(55)):q.where('oyuncu','==',ben);const v=await al(q);
+let q=db.collection('gunluk');q=yon?q.where('tarih','>=',gun(55)):q.where('oyuncu','==',ben);const v=birlestir(await al(q),await macGetir(),yon?OYUNCULAR:[ben]);
 ic.innerHTML='<h2>Son 8 hafta</h2>'+(yon?OYUNCULAR:[ben]).map(o=>{const h=[7,6,5,4,3,2,1,0].map(i=>{const l=v.filter(x=>x.oyuncu===o&&x.tarih<=gun(i*7)&&x.tarih>=gun(i*7+6)),m=l.reduce((t,x)=>t+x.mac,0);return{t:gun(i*7).slice(5),k:m?l.reduce((t,x)=>t+x.kill,0)/m:0,h:m?l.reduce((t,x)=>t+x.hasar,0)/m:0}});
 return `<h3>${AD(o)}</h3>`+[['k','Kill / maç',2],['h','Ortalama hasar',0]].map(([a,ad,n])=>{const en=Math.max(...h.map(x=>x[a]))||1;return `<small>${ad}</small><div class="grafik">${h.map(x=>`<div><small>${x[a].toFixed(n)}</small><i style="height:${x[a]/en*70}px"></i><small>${x.t}</small></div>`).join('')}</div>`}).join('')}).join('')}
 async function haftaninOyuncusu(v){const s=v.filter(x=>x.tarih>=gun(6));
@@ -204,9 +202,10 @@ const kutu=$('sm');await gkEkle(kutu,'beforebegin');$('bil').onclick=()=>OneSign
 try{const m=(await al(db.collection('takvim').where('zaman','>=',simdi()).orderBy('zaman').limit(1)))[0];
 if(m&&kutu.isConnected)kutu.innerHTML=`<div class="uyari">Sıradaki maç: <b>${esc(m.ad)}</b>, ${esc(m.zaman.replace('T',' '))}${!yon&&!m.gelen?.[ben]?'<br>Henüz cevap vermedin, Takvim sekmesinden işaretle.':''}</div>`}catch(e){}}
 async function yoklama(ic){const [v,m]=await Promise.all([al(db.collection('gunluk').where('tarih','>=',gun(29))),al(db.collection('takvim').orderBy('zaman','desc').limit(60))]);
+const oynanan=(await macGetir()).filter(x=>x.tarih>=gun(29));
 const gecmis=m.filter(x=>x.zaman<simdi()&&x.zaman.slice(0,10)>=gun(29));
 const ilk=v.map(x=>x.tarih).sort()[0]||gun();const gunler=[...Array(30).keys()].slice(1).map(gun).filter(t=>t>=ilk);
-ic.innerHTML=`<h2>Yoklama ve disiplin (son 30 gün)</h2><div class="tablo"><table><tr>${['Oyuncu','Eksik giriş','Scrime girmedi','Maça gelmedi','Cevapsız','Durum'].map(x=>`<th>${x}</th>`).join('')}</tr>${OYUNCULAR.map(o=>{const l=v.filter(x=>x.oyuncu===o),e=gunler.filter(t=>!l.some(x=>x.tarih===t)).length,s=l.filter(x=>x.scrim==='Hayır').length,g=gecmis.filter(x=>x.gelmeyen?.includes(o)).length,c=gecmis.filter(x=>!x.gelen?.[o]).length,p=e+g*3+c;return `<tr>${[AD(o),e,s,g,c,p>=10?'Uyarı ver':p>=4?'Dikkat':'İyi'].map(x=>`<td>${x}</td>`).join('')}</tr>`}).join('')}</table></div>
+ic.innerHTML=`<h2>Yoklama ve disiplin (son 30 gün)</h2><div class="tablo"><table><tr>${['Oyuncu','Eksik giriş','Maç kaçırdı','Maça gelmedi','Cevapsız','Durum'].map(x=>`<th>${x}</th>`).join('')}</tr>${OYUNCULAR.map(o=>{const l=v.filter(x=>x.oyuncu===o),e=gunler.filter(t=>!l.some(x=>x.tarih===t)).length,s=oynanan.filter(x=>!(o in(x.kill||{}))).length,g=gecmis.filter(x=>x.gelmeyen?.includes(o)).length,c=gecmis.filter(x=>!x.gelen?.[o]).length,p=e+g*3+c;return `<tr>${[AD(o),e,s,g,c,p>=10?'Uyarı ver':p>=4?'Dikkat':'İyi'].map(x=>`<td>${x}</td>`).join('')}</tr>`}).join('')}</table></div>
 <h2>Maça gelmeyenleri işaretle</h2>${gecmis.map(x=>`<details><summary>${esc(x.ad)}, ${esc(x.zaman.replace('T',' '))}</summary><div>${OYUNCULAR.map(o=>`<button class="${x.gelmeyen?.includes(o)?'sec':''}" data-m="${x.id}" data-o="${o}">${AD(o)}</button> `).join('')}</div></details>`).join('')||'<p>Geçmiş maç yok.</p>'}`;
 ic.querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{const F=firebase.firestore.FieldValue;try{await db.collection('takvim').doc(b.dataset.m).update({gelmeyen:b.classList.contains('sec')?F.arrayRemove(b.dataset.o):F.arrayUnion(b.dataset.o)});ciz()}catch(e){hata(e)}});
 indirDugme(ic,'Yoklama ve disiplin')}
@@ -290,16 +289,17 @@ const ilerleme=(ad,v,n)=>n>0?`<p>${ad}: ${v} / ${+n}${v>=n?' ✅':''}<br><progre
 const cubuk=ilerleme('Scrim maçı',hafta.length,h.mac)+ilerleme('Takım kill',hafta.reduce((t,m)=>t+top(m),0),h.kill)+ilerleme('WWCD',hafta.filter(m=>m.sira===1).length,h.wwcd);
 ic.innerHTML=`<h2>Haftalık hedefler (son 7 gün)</h2>${cubuk||'<p>Henüz hedef yok.</p>'}
 ${yon?`<input id="hm" type="number" min="0" placeholder="Maç hedefi" value="${esc(h.mac)}"><input id="hk" type="number" min="0" placeholder="Kill hedefi" value="${esc(h.kill)}"><input id="hw" type="number" min="0" placeholder="WWCD hedefi" value="${esc(h.wwcd)}"><button class="ana" id="hkay">Hedefi kaydet</button>
-<h2>Maç sonu hızlı giriş</h2><label>Tarih<input id="mt" type="date" value="${gun()}"></label><label>Harita<select id="mh">${HARITALAR.map(x=>`<option>${x}</option>`).join('')}</select></label><input id="ms" type="number" min="1" inputmode="numeric" placeholder="Takım sıralaması">${OYUNCULAR.map(o=>`<label>${AD(o)} kill<input data-k="${o}" type="number" min="0" inputmode="numeric" placeholder="Oynamadıysa boş bırak"></label>`).join('')}<button class="ana" id="mk">Maçı kaydet</button>`:''}
+<h2>Maç sonu hızlı giriş</h2><label>📷 Maç sonu ekran görüntüsü (aynı maça ait en fazla 3)<input id="ss" type="file" accept="image/*" multiple></label><p id="ssd"></p><label>Tarih<input id="mt" type="date" value="${gun()}"></label><label>Harita<select id="mh">${HARITALAR.map(x=>`<option>${x}</option>`).join('')}</select></label><input id="ms" type="number" min="1" inputmode="numeric" placeholder="Takım sıralaması">${OYUNCULAR.map(o=>`<p style="margin:8px 0 0"><b>${AD(o)}</b></p><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px">${[['kill','Kill'],['asist','Asist'],['hasar','Hasar'],['yasam','Dk']].map(([a,t])=>`<input data-k="${o}" data-a="${a}" type="number" min="0" step="any" placeholder="${t}">`).join('')}</div>`).join('')}<button class="ana" id="mk">Maçı kaydet</button>`:''}
 <h2>Harita performansı (son 30 gün)</h2><div class="tablo"><table><tr><th>Harita</th><th>Maç</th><th>Ort. sıra</th><th>Ort. kill</th><th>WWCD</th></tr>${HARITALAR.map(x=>{const a=l.filter(m=>m.harita===x),n=a.length;return `<tr><td>${x}</td><td>${n}</td><td>${n?(a.reduce((t,m)=>t+m.sira,0)/n).toFixed(1):'-'}</td><td>${n?(a.reduce((t,m)=>t+top(m),0)/n).toFixed(1):'-'}</td><td>${a.filter(m=>m.sira===1).length}</td></tr>`}).join('')}</table></div>
 <h2>Son maçlar</h2>${l.sort((a,b)=>b.zaman-a.zaman).slice(0,20).map(m=>`<div class="satir"><b>${esc(m.harita)}</b> <small>${esc(m.tarih)}</small><br>${+m.sira}. sıra, ${top(m)} kill<br><small>${Object.entries(m.kill||{}).map(([o,n])=>esc(AD(o))+': '+ +n).join(' · ')}</small>${yon?`<br><button data-sil="${m.id}">Sil</button>`:''}</div>`).join('')||'<p>Henüz maç yok.</p>'}`;
 katla(ic);if(!yon)return;
 const yap=async f=>{try{await f();ciz()}catch(e){hata(e)}};
 $('hkay').onclick=()=>yap(()=>db.collection('ayarlar').doc('hedef').set({mac:+$('hm').value,kill:+$('hk').value,wwcd:+$('hw').value}));
-$('mk').onclick=()=>{const sira=+$('ms').value,kill=Object.fromEntries([...ic.querySelectorAll('[data-k]')].filter(x=>x.value!=='').map(x=>[x.dataset.k,+x.value]));
-if(!(sira>=1)||!Object.keys(kill).length||!$('mt').value)return alert('Sıralama ve en az bir oyuncunun killi gerekli.');
-$('mk').disabled=true;yap(()=>db.collection('maclar').add({tarih:$('mt').value,harita:$('mh').value,sira,kill,zaman:Date.now()}))};
-silBagla(ic,'maclar')}
+$('mk').onclick=()=>{const sira=+$('ms').value,dolu=[...ic.querySelectorAll('[data-k]')].filter(x=>x.value!==''),al_=a=>Object.fromEntries(dolu.filter(x=>x.dataset.a===a).map(x=>[x.dataset.k,+x.value]));
+const kill=al_('kill');dolu.forEach(x=>{if(!(x.dataset.k in kill))kill[x.dataset.k]=0});
+if(!(sira>=1)||!dolu.length||!$('mt').value)return alert('Sıralama ve en az bir oyuncunun değeri gerekli.');
+$('mk').disabled=true;yap(()=>db.collection('maclar').add({tarih:$('mt').value,harita:$('mh').value,sira,kill,asist:al_('asist'),hasar:al_('hasar'),yasam:al_('yasam'),zaman:Date.now()}))};
+silBagla(ic,'maclar');ssBagla(ic).catch(console.error)}
 const klipGecerli=u=>/^https:\/\/((www|m|vm|vt)\.)?(youtube\.com|youtu\.be|tiktok\.com)\/[^\s"'<>]+$/.test(u);
 const klipListe=()=>al(db.collection('klipler').orderBy('zaman','desc').limit(12));
 const klipSatir=x=>klipGecerli(x.url)?`<div class="satir">▶️ <a style="color:#fff" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.baslik)}</a></div>`:'';
@@ -309,6 +309,33 @@ ic.insertAdjacentHTML('beforeend',`<h2>Klip köşesi</h2><div><input id="kb" pla
 $('ke').onclick=async()=>{const baslik=$('kb').value.trim(),url=$('ku2').value.trim();if(!baslik||!klipGecerli(url))return alert('Başlık yaz ve https ile başlayan YouTube ya da TikTok linki yapıştır.');
 try{await db.collection('klipler').add({baslik,url,zaman:Date.now()});ciz()}catch(e){hata(e)}};
 ic.querySelectorAll('[data-klip]').forEach(b=>b.onclick=async()=>{try{await db.collection('klipler').doc(b.dataset.klip).delete();ciz()}catch(e){hata(e)}})}
-async function macDoldur(k,tarih){if(k.id)return;try{const l=(await al(db.collection('maclar').where('tarih','==',tarih))).filter(m=>ben in(m.kill||{}));
-if(l.length)Object.assign(k,{scrim:'Evet',mac:l.length,kill:l.reduce((t,m)=>t+m.kill[ben],0),wwcd:l.filter(m=>m.sira===1).length})}catch(e){console.error(e)}}
+
+const macGetir=()=>al(db.collection('maclar').where('tarih','>=',gun(55)));
+// Antrenman kayıtlarını maç istatistikleriyle (oyuncu + gün) birleştirir
+function birlestir(v,m,liste){const r={};v.forEach(x=>r[x.oyuncu+'_'+x.tarih]={...x,giris:true});
+liste.forEach(o=>{const g={};m.filter(x=>o in(x.kill||{})).forEach(x=>{const t=g[x.tarih]||(g[x.tarih]={mac:0,kill:0,asist:0,hasar:0,yasam:0,wwcd:0});
+t.mac++;['kill','asist','hasar','yasam'].forEach(a=>t[a]+=+x[a]?.[o]||0);if(x.sira===1)t.wwcd++});
+Object.entries(g).forEach(([tarih,t])=>r[o+'_'+tarih]={oyuncu:o,tarih,...r[o+'_'+tarih],...t,scrim:'Evet'})});
+return Object.values(r)}
+let aiModel;
+async function yapayZeka(){if(aiModel)return aiModel;const u='https://www.gstatic.com/firebasejs/13.5.1/firebase-';
+const [A,C,G]=await Promise.all([import(u+'app.js'),import(u+'app-check.js'),import(u+'ai.js')]);
+const app2=A.initializeApp(firebaseConfig,'ai');C.initializeAppCheck(app2,{provider:new C.ReCaptchaEnterpriseProvider(appCheckKey),isTokenAutoRefreshEnabled:true});
+const ai=G.getAI(app2,{backend:new G.GoogleAIBackend()});
+return aiModel=['gemini-4-hydrogen','gemini-3.7-flash'].map(model=>G.getGenerativeModel(ai,{model,generationConfig:{responseMimeType:'application/json'}}))}
+const resimHazirla=async f=>{const r=await createImageBitmap(f),o=Math.min(1,1800/Math.max(r.width,r.height)),c=document.createElement('canvas');c.width=Math.round(r.width*o);c.height=Math.round(r.height*o);c.getContext('2d').drawImage(r,0,0,c.width,c.height);return{inlineData:{mimeType:'image/jpeg',data:c.toDataURL('image/jpeg',.85).split(',')[1]}}};
+async function ssOku(dosyalar,adlar){const istek=`Bunlar TEK bir PUBG Mobile maçının sonuç ekranı görüntüleri. Takım oyuncuları (anahtar: oyun içi adı): ${JSON.stringify(Object.fromEntries(OYUNCULAR.map(o=>[o,adlar[o]||o])))}.
+Yalnızca şu JSON'u döndür: {"sira":takım sıralaması,"harita":"${HARITALAR.join('|')} ya da boş","oyuncular":[{"anahtar":"listedeki anahtar","kill":elemeler (finishes/eliminations),"asist":asist,"hasar":hasar,"yasam":hayatta kalma süresi, dakika olarak ondalık}]}.
+Ekranda açıkça görmediğin değere null yaz, tahmin etme. Listede eşleşmeyen oyuncuları ekleme.`;
+const parcalar=[istek,...await Promise.all([...dosyalar].slice(0,3).map(resimHazirla))];let son;
+for(const m of await yapayZeka()){try{return JSON.parse((await m.generateContent(parcalar)).response.text())}catch(e){son=e}}throw son}
+async function ssBagla(ic){const adlar=await belge('oyunadi');
+ic.querySelector('#mk').insertAdjacentHTML('afterend',`<p><b>Oyun içi isimler</b></p>${OYUNCULAR.map(o=>`<label>${AD(o)}<input data-ad="${o}" value="${esc(adlar[o])}" placeholder="Oyunda görünen nick, aynen"></label>`).join('')}<button id="adk">İsimleri kaydet</button>`);
+const okuAdlar=()=>Object.fromEntries([...ic.querySelectorAll('[data-ad]')].map(x=>[x.dataset.ad,x.value.trim()]));
+$('adk').onclick=async()=>{try{await db.collection('ayarlar').doc('oyunadi').set(okuAdlar());alert('İsimler kaydedildi.')}catch(e){hata(e)}};
+$('ss').onchange=async()=>{const f=$('ss').files,d=$('ssd');if(!f.length)return;d.textContent='Görüntü okunuyor…';
+try{const s=await ssOku(f,okuAdlar());ic.querySelectorAll('[data-k]').forEach(x=>x.value='');
+$('ms').value=s.sira??'';if(HARITALAR.includes(s.harita))$('mh').value=s.harita;let n=0;
+(s.oyuncular||[]).forEach(p=>{if(!OYUNCULAR.includes(p.anahtar))return;n++;['kill','asist','hasar','yasam'].forEach(a=>{const x=ic.querySelector(`[data-k="${p.anahtar}"][data-a="${a}"]`);if(x)x.value=p[a]??''})});
+d.textContent=`${n} oyuncu bulundu. Sayıları, haritayı ve tarihi kontrol edip "Maçı kaydet"e bas.`}catch(e){console.error(e);d.textContent='Okunamadı: '+e.message}$('ss').value=''}}
 </script></body></html>
