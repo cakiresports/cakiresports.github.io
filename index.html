@@ -21,6 +21,7 @@ details{border-left:3px solid var(--k);background:var(--y);margin:8px 0;padding:
 .satir{border-bottom:1px solid var(--c);padding:10px 0;overflow-wrap:anywhere}small{color:var(--g)}
 .tablo{overflow-x:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{padding:8px;border-bottom:1px solid var(--c);text-align:left}
 button.sec{background:var(--kk);border-color:var(--k)}.hero{text-align:center;margin:20px 0}.hero img{width:180px}.hero a{color:#fff}.kadro{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kadro div{border:1px solid var(--c);padding:10px;text-align:center;cursor:pointer;overflow-wrap:anywhere}.grafik{display:flex;gap:4px;align-items:flex-end;margin-bottom:12px}.grafik div{flex:1;text-align:center;font-size:12px}.grafik i{display:block;background:var(--k)}
+nav{flex-wrap:wrap;overflow:visible!important}nav button{flex:1 1 auto}.ana-menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}.bolum>summary{font-size:19px}
 </style><style id="neon">
 body{font-family:'Exo 2',sans-serif;background:radial-gradient(circle at 50% 0,color-mix(in srgb,var(--k) 30%,#000),#050000 600px) #050000;min-height:100vh}
 h1,h2,h3,summary,nav button,.ana{font-family:'Exo 2',sans-serif}h1,h2{text-shadow:0 0 14px var(--k)}h2{border:0;text-align:center}
@@ -59,23 +60,23 @@ auth.onAuthStateChanged(async u=>{dinlemeyiKes();if(!u){secili='grup';return vit
 }catch(e){app.textContent='Firebase ayarı eksik: ayar.js dosyasını doldur.'}
 function girisEkrani(){app.innerHTML=`<div class="giris"><img src="logo.jpg" alt="Çakır Esports logosu"><h1>ÇAKIR ESPORTS</h1>
 <input id="ku" placeholder="Kullanıcı adı" autocapitalize="none"><input id="si" type="password" placeholder="Şifre"><button class="ana" id="gb">Giriş yap</button><p><button id="geri">Ana sayfaya dön</button></p></div>`;
-$('geri').onclick=vitrin;
+$('geri').onclick=vitrin;gkEkle(document.querySelector('.giris h1'),'afterend');
 $('gb').onclick=()=>{const k=$('ku').value.trim().replace(/[İIı]/g,'i').toLowerCase();
 auth.signInWithEmailAndPassword(k+ALAN,$('si').value).catch(()=>alert('Kullanıcı adı veya şifre yanlış.'))}}
-async function ciz(){
+async function sayfaCiz(){
 dinlemeyiKes();
-const S=yon?['Bugün','Haftalık','Aylık','Gizli notlar','Duyurular','Vitrin','Başvurular','Öneriler','Takvim','Gelişim','Taktik','Yoklama','Sohbet']:['Giriş yap','Haftalık','Aylık','Yönetime not','Takvim','Gelişim','Taktik','Sohbet'];
 app.innerHTML=`<header><img src="logo.jpg" alt=""><h1>${yon?'Yönetim':esc(AD(ben))}</h1><button id="ck">Çıkış</button></header>
-<nav>${S.map(s=>`<button class="${s===sekme?'on':''}">${s==='Giriş yap'?'Bugünkü giriş':s}</button>`).join('')}</nav><section id="ic">Yükleniyor…</section>`;
+${menu()}<section id="ic">Yükleniyor…</section>`;
 $('ck').onclick=()=>auth.signOut();
-app.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{sekme=S[i];ciz()});
+menuBagla();
 const ic=$('ic');
-ustKart();
+await ustKart();
 try{
+if(sekme==='Maçlar')return await maclar(ic);
 if(sekme==='Sohbet')return sohbet(ic);
 if(sekme==='Yoklama')return await yoklama(ic);
 if(takimMi())return await ek(ic);
-if(sekme==='Vitrin'){await vitrinYonet(ic);return await ekVitrin(ic)}
+if(sekme==='Vitrin'){await vitrinYonet(ic);await ekVitrin(ic);await klipYonet(ic);await gunKadroYonet(ic);return katla(ic)}
 if(sekme==='Başvurular')return await gelen(ic,'basvurular','Başvurular');
 if(sekme==='Öneriler')return await gelen(ic,'oneriler','Öneriler');
 if(sekme==='Duyurular')return await duyuru(ic);
@@ -90,7 +91,7 @@ else{rapor(ic,v,sekme==='Haftalık'?7:30);indirDugme(ic,sekme+' rapor')}
 async function duyuruListe(){return (await al(db.collection('duyurular').orderBy('zaman','desc').limit(10)))}
 const dSatir=d=>`<div class="satir">${esc(d.metin)}<br><small>${new Date(d.zaman).toLocaleDateString('tr-TR')}</small></div>`;
 async function form(ic,v,tarih=gun()){
-const k=v.find(x=>x.tarih===tarih)||{},d=await duyuruListe();
+const k={...v.find(x=>x.tarih===tarih)},d=await duyuruListe();await macDoldur(k,tarih);
 const eksik=[0,1,2,3,4,5,6].map(gun).filter(t=>!v.some(x=>x.tarih===t));
 const sec=(id,ad,l)=>`<label>${ad}<select id="${id}"><option value="">Seç</option>${l.map(o=>`<option ${String(k[id])===String(o)?'selected':''}>${o}</option>`).join('')}</select></label>`;
 const say=(id,ad)=>`<label>${ad}<input id="${id}" type="number" min="0" inputmode="numeric" value="${esc(k[id]??'')}"></label>`;
@@ -105,6 +106,7 @@ ${sec('scrim','Scrime girdin mi?',['Evet','Hayır'])}${say('mac','Scrim maç say
 ${sec('sure','Toplam antrenman süresi (saat)',[0,0.5,1,1.5,2,3,4,5,6,7,8])}${say('toplam','Oynanan toplam maç')}${sec('puan','Performansın (1-10)',[1,2,3,4,5,6,7,8,9,10])}
 ${yaz('gelisen','Bugün geliştirdiğim yön')}${yaz('hatalar','Bugün yaptığım hatalar')}${yaz('yarin','Yarın odaklanacağım konu')}
 <button class="ana" id="kaydet">${k.id?'Girişi güncelle':'Girişi kaydet'}</button>`;
+katla(ic);
 $('tarih').onchange=e=>form(ic,v,e.target.value);
 $('kaydet').onclick=async()=>{
 if(!$('scrim').value||!$('katilim').value)return alert('Scrim ve katılım alanlarını seç.');
@@ -148,6 +150,7 @@ v.innerHTML=`<div class="hero"><img src="logo.jpg" alt="Çakır Esports logosu">
 <h2>Sonuçlar</h2>${s.map(sSatir).join('')||'<p>Sonuçlar yakında eklenecek.</p>'}
 <h2>Oyuncu alımı</h2>${a.acik?'<label>Instagram kullanıcı adın<input id="ig" maxlength="31" autocapitalize="none"></label><button class="ana" id="bg">Başvuruyu gönder</button>':'<p>Oyuncu alımı şu an kapalı.</p>'}
 <h2>Yönetime öneri</h2><textarea id="on" rows="4" maxlength="500"></textarea><button class="ana" id="og">Öneriyi gönder</button>`;
+gkEkle(v,'afterbegin');klipEkle(v);
 v.querySelectorAll('[data-o]').forEach(x=>x.onclick=()=>profil(x.dataset.o,k[x.dataset.o]).catch(hata));
 if(a.acik)$('bg').onclick=async()=>{const instagram=$('ig').value.trim().replace(/^@/,'').replace(/[İı]/g,'i').toLowerCase();
 if(!/^[a-z0-9._]{1,30}$/.test(instagram))return alert('Geçerli bir Instagram kullanıcı adı yaz.');
@@ -197,7 +200,7 @@ window.OneSignalDeferred=window.OneSignalDeferred||[];
 OneSignalDeferred.push(async O=>{await O.init({appId:'0454a471-fa05-4558-8354-69d85399abb4'})});
 async function ustKart(){const ic=$('ic');
 ic.insertAdjacentHTML('beforebegin','<p><button id="bil">🔔 Bildirimleri aç</button></p><div id="sm"></div>');
-const kutu=$('sm');$('bil').onclick=()=>OneSignalDeferred.push(async O=>{try{await O.Notifications.requestPermission();alert(O.Notifications.permission?'Bildirimler açık.':'İzin verilmedi. Telefon ayarlarından izin ver.')}catch(e){hata(e)}});
+const kutu=$('sm');await gkEkle(kutu,'beforebegin');$('bil').onclick=()=>OneSignalDeferred.push(async O=>{try{await O.Notifications.requestPermission();alert(O.Notifications.permission?'Bildirimler açık.':'İzin verilmedi. Telefon ayarlarından izin ver.')}catch(e){hata(e)}});
 try{const m=(await al(db.collection('takvim').where('zaman','>=',simdi()).orderBy('zaman').limit(1)))[0];
 if(m&&kutu.isConnected)kutu.innerHTML=`<div class="uyari">Sıradaki maç: <b>${esc(m.ad)}</b>, ${esc(m.zaman.replace('T',' '))}${!yon&&!m.gelen?.[ben]?'<br>Henüz cevap vermedin, Takvim sekmesinden işaretle.':''}</div>`}catch(e){}}
 async function yoklama(ic){const [v,m]=await Promise.all([al(db.collection('gunluk').where('tarih','>=',gun(29))),al(db.collection('takvim').orderBy('zaman','desc').limit(60))]);
@@ -257,4 +260,55 @@ if(!/^[a-z0-9]{2,20}$/.test(n)||n==='yonetim')return alert('2-20 karakter; yaln�
 if(OYUNCULAR.includes(n))return alert('Bu oyuncu zaten kadroda.');
 alert(`Giriş yapabilmesi için Firebase → Authentication → Add user ile ${n}${ALAN} hesabını da aç.`);listeKaydet([...OYUNCULAR,n])};
 ic.querySelectorAll('[data-cik]').forEach(b=>b.onclick=()=>{if(b.textContent!=='Eminim, çıkar'){b.textContent='Eminim, çıkar';return}listeKaydet(OYUNCULAR.filter(x=>x!==b.dataset.cik))})}
+const GRUPLAR=()=>yon?{'📊 Takip':['Bugün','Haftalık','Aylık','Yoklama','Gelişim','Maçlar'],'🎮 Takım':['Takvim','Taktik','Sohbet','Duyurular'],'📥 Gelenler':['Gizli notlar','Başvurular','Öneriler'],'⚙️ Site':['Vitrin']}
+:{'✅ Giriş':['Giriş yap'],'📊 Raporum':['Haftalık','Aylık','Gelişim','Maçlar'],'🎮 Takım':['Takvim','Taktik','Sohbet'],'✉️ Not':['Yönetime not']};
+function menu(){const G=GRUPLAR(),aktif=Object.keys(G).find(g=>G[g].includes(sekme))||Object.keys(G)[0];
+const dugme=(t,on,veri)=>`<button class="${on?'on':''}" ${veri}>${t==='Giriş yap'?'Bugünkü giriş':t==='Vitrin'?'Site ayarları':t}</button>`;
+return `<nav class="ana-menu">${Object.keys(G).map(g=>dugme(g,g===aktif,`data-g="${g}"`)).join('')}</nav>${G[aktif].length>1?`<nav>${G[aktif].map(t=>dugme(t,t===sekme,`data-t="${t}"`)).join('')}</nav>`:''}`}
+function menuBagla(){app.querySelectorAll('nav [data-g]').forEach(b=>b.onclick=()=>{sekme=GRUPLAR()[b.dataset.g][0];ciz()});
+app.querySelectorAll('nav button:not([data-g])').forEach(b=>b.onclick=()=>{sekme=b.dataset.t;ciz()})}
+const acik={};
+function katla(ic){let kutu=null,ilk=!(sekme in acik);
+[...ic.children].forEach(n=>{if(n.tagName==='H2'){kutu=document.createElement('details');kutu.className='bolum';kutu.innerHTML=`<summary>${esc(n.textContent)}</summary>`;n.replaceWith(kutu)}else if(n.id==='kaydet')kutu=null;else if(kutu)kutu.append(n)});
+const l=[...ic.querySelectorAll('details')];l.forEach((x,i)=>{x.open=ilk?i===0:acik[sekme].includes(x.firstChild.textContent);
+x.addEventListener('toggle',()=>{if(x.isConnected)acik[sekme]=l.filter(y=>y.open).map(y=>y.firstChild.textContent)})})}
+let sonSekme='';
+async function ciz(){const ayni=sonSekme===sekme,y=scrollY;sonSekme=sekme;
+app.style.minHeight=ayni?app.offsetHeight+'px':'';
+await sayfaCiz();
+const ic=$('ic');if(ic&&sekme!=='Giriş yap'&&sekme!=='Vitrin'&&sekme!=='Maçlar'&&ayni&&acik[sekme])ic.querySelectorAll('details').forEach(x=>x.open=acik[sekme].includes(x.firstElementChild.textContent));
+if(ic&&sekme!=='Giriş yap'&&sekme!=='Vitrin'&&sekme!=='Maçlar')ic.querySelectorAll('details').forEach(x=>{const t=sekme;x.addEventListener('toggle',()=>{if(x.isConnected)acik[t]=[...ic.querySelectorAll('details[open]')].map(z=>z.firstElementChild.textContent)})});
+app.style.minHeight='';scrollTo(0,ayni?y:0)}
+async function gkEkle(el,yer){try{const g=await belge('gunkadro');if(el?.isConnected&&g.tarih===gun()&&g.liste?.length)el.insertAdjacentHTML(yer,`<div class="uyari">🎯 Günün kadrosu: <b>${g.liste.map(x=>esc(AD(x))).join(', ')}</b></div>`)}catch(e){console.error(e)}}
+async function gunKadroYonet(ic){const g=await belge('gunkadro'),l=g.tarih===gun()?g.liste||[]:[];
+ic.insertAdjacentHTML('afterbegin',`<h2>Günün kadrosu</h2><div><div class="cip" id="gk">${OYUNCULAR.map(o=>`<label><input type="checkbox" value="${o}" ${l.includes(o)?'checked':''}><span>${AD(o)}</span></label>`).join('')}</div><p><button class="ana" id="gkk">Bugünün kadrosunu yayınla</button></p></div>`);
+$('gkk').onclick=async()=>{try{await db.collection('ayarlar').doc('gunkadro').set({tarih:gun(),liste:[...ic.querySelectorAll('#gk input:checked')].map(x=>x.value)});alert('Günün kadrosu yayınlandı.')}catch(e){hata(e)}}}
+const HARITALAR=['Erangel','Miramar','Sanhok','Livik','Rondo'];
+async function maclar(ic){const [l,h]=await Promise.all([al(db.collection('maclar').where('tarih','>=',gun(29))),belge('hedef')]);
+const top=m=>Object.values(m.kill||{}).reduce((a,b)=>a+b,0),hafta=l.filter(m=>m.tarih>=gun(6));
+const ilerleme=(ad,v,n)=>n>0?`<p>${ad}: ${v} / ${+n}${v>=n?' ✅':''}<br><progress max="${+n}" value="${v}" style="width:100%;accent-color:var(--k)"></progress></p>`:'';
+const cubuk=ilerleme('Scrim maçı',hafta.length,h.mac)+ilerleme('Takım kill',hafta.reduce((t,m)=>t+top(m),0),h.kill)+ilerleme('WWCD',hafta.filter(m=>m.sira===1).length,h.wwcd);
+ic.innerHTML=`<h2>Haftalık hedefler (son 7 gün)</h2>${cubuk||'<p>Henüz hedef yok.</p>'}
+${yon?`<input id="hm" type="number" min="0" placeholder="Maç hedefi" value="${esc(h.mac)}"><input id="hk" type="number" min="0" placeholder="Kill hedefi" value="${esc(h.kill)}"><input id="hw" type="number" min="0" placeholder="WWCD hedefi" value="${esc(h.wwcd)}"><button class="ana" id="hkay">Hedefi kaydet</button>
+<h2>Maç sonu hızlı giriş</h2><label>Tarih<input id="mt" type="date" value="${gun()}"></label><label>Harita<select id="mh">${HARITALAR.map(x=>`<option>${x}</option>`).join('')}</select></label><input id="ms" type="number" min="1" inputmode="numeric" placeholder="Takım sıralaması">${OYUNCULAR.map(o=>`<label>${AD(o)} kill<input data-k="${o}" type="number" min="0" inputmode="numeric" placeholder="Oynamadıysa boş bırak"></label>`).join('')}<button class="ana" id="mk">Maçı kaydet</button>`:''}
+<h2>Harita performansı (son 30 gün)</h2><div class="tablo"><table><tr><th>Harita</th><th>Maç</th><th>Ort. sıra</th><th>Ort. kill</th><th>WWCD</th></tr>${HARITALAR.map(x=>{const a=l.filter(m=>m.harita===x),n=a.length;return `<tr><td>${x}</td><td>${n}</td><td>${n?(a.reduce((t,m)=>t+m.sira,0)/n).toFixed(1):'-'}</td><td>${n?(a.reduce((t,m)=>t+top(m),0)/n).toFixed(1):'-'}</td><td>${a.filter(m=>m.sira===1).length}</td></tr>`}).join('')}</table></div>
+<h2>Son maçlar</h2>${l.sort((a,b)=>b.zaman-a.zaman).slice(0,20).map(m=>`<div class="satir"><b>${esc(m.harita)}</b> <small>${esc(m.tarih)}</small><br>${+m.sira}. sıra, ${top(m)} kill<br><small>${Object.entries(m.kill||{}).map(([o,n])=>esc(AD(o))+': '+ +n).join(' · ')}</small>${yon?`<br><button data-sil="${m.id}">Sil</button>`:''}</div>`).join('')||'<p>Henüz maç yok.</p>'}`;
+katla(ic);if(!yon)return;
+const yap=async f=>{try{await f();ciz()}catch(e){hata(e)}};
+$('hkay').onclick=()=>yap(()=>db.collection('ayarlar').doc('hedef').set({mac:+$('hm').value,kill:+$('hk').value,wwcd:+$('hw').value}));
+$('mk').onclick=()=>{const sira=+$('ms').value,kill=Object.fromEntries([...ic.querySelectorAll('[data-k]')].filter(x=>x.value!=='').map(x=>[x.dataset.k,+x.value]));
+if(!(sira>=1)||!Object.keys(kill).length||!$('mt').value)return alert('Sıralama ve en az bir oyuncunun killi gerekli.');
+$('mk').disabled=true;yap(()=>db.collection('maclar').add({tarih:$('mt').value,harita:$('mh').value,sira,kill,zaman:Date.now()}))};
+silBagla(ic,'maclar')}
+const klipGecerli=u=>/^https:\/\/((www|m|vm|vt)\.)?(youtube\.com|youtu\.be|tiktok\.com)\/[^\s"'<>]+$/.test(u);
+const klipListe=()=>al(db.collection('klipler').orderBy('zaman','desc').limit(12));
+const klipSatir=x=>klipGecerli(x.url)?`<div class="satir">▶️ <a style="color:#fff" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.baslik)}</a></div>`:'';
+async function klipEkle(v){try{const l=await klipListe();if(v.isConnected&&l.length)v.insertAdjacentHTML('beforeend','<h2>Klip köşesi</h2>'+l.map(klipSatir).join(''))}catch(e){console.error(e)}}
+async function klipYonet(ic){let l=[];try{l=await klipListe()}catch(e){console.error(e)}
+ic.insertAdjacentHTML('beforeend',`<h2>Klip köşesi</h2><div><input id="kb" placeholder="Klip başlığı"><input id="ku2" placeholder="YouTube veya TikTok linki" autocapitalize="none"><button class="ana" id="ke">Klip ekle</button>${l.map(x=>klipSatir(x)+`<button data-klip="${x.id}">Sil</button>`).join('')}</div>`);
+$('ke').onclick=async()=>{const baslik=$('kb').value.trim(),url=$('ku2').value.trim();if(!baslik||!klipGecerli(url))return alert('Başlık yaz ve https ile başlayan YouTube ya da TikTok linki yapıştır.');
+try{await db.collection('klipler').add({baslik,url,zaman:Date.now()});ciz()}catch(e){hata(e)}};
+ic.querySelectorAll('[data-klip]').forEach(b=>b.onclick=async()=>{try{await db.collection('klipler').doc(b.dataset.klip).delete();ciz()}catch(e){hata(e)}})}
+async function macDoldur(k,tarih){if(k.id)return;try{const l=(await al(db.collection('maclar').where('tarih','==',tarih))).filter(m=>ben in(m.kill||{}));
+if(l.length)Object.assign(k,{scrim:'Evet',mac:l.length,kill:l.reduce((t,m)=>t+m.kill[ben],0),wwcd:l.filter(m=>m.sira===1).length})}catch(e){console.error(e)}}
 </script></body></html>
