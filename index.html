@@ -152,4 +152,4 @@ $('kk').onclick=()=>yap(()=>db.collection('ayarlar').doc('kadro').set(Object.fro
 silBagla(ic,'sonuclar')}
 async function gelen(ic,kol,baslik){const l=await al(db.collection(kol).orderBy('zaman','desc').limit(100));
 ic.innerHTML=`<h2>${baslik}</h2>`+(l.map(x=>`<div class="satir">${x.instagram?`<a style="color:#fff" target="_blank" rel="noopener" href="https://instagram.com/${encodeURIComponent(x.instagram)}">@${esc(x.instagram)}</a>`:esc(x.metin)}<br><small>${new Date(x.zaman).toLocaleString('tr-TR')}</small><br><button data-sil="${x.id}">Sil</button></div>`).join('')||'<p>Henüz gelen yok.</p>');silBagla(ic,kol)}
-</script></body></html>
+</script><script src="ses.js"></script></body></html>
