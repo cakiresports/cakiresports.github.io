@@ -32,6 +32,7 @@ input,select,textarea{background:#120405;border-color:#6d1216;border-radius:14px
 .grafik{display:flex;gap:4px;align-items:flex-end;margin-bottom:12px}.grafik div{flex:1;text-align:center;font-size:12px}.grafik i{display:block;background:var(--k);box-shadow:0 0 8px var(--k);border-radius:6px 6px 0 0}
 </style><script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script></head><body><main id="app">Yükleniyor…</main>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="ayar.js"></script>
@@ -51,7 +52,9 @@ const gun=(g=0)=>{const d=new Date();d.setDate(d.getDate()-g);return d.toLocaleD
 let auth,db,ben,yon,sekme;
 const hata=e=>alert('İşlem yapılamadı: '+e.message);
 const al=async q=>(await q.get()).docs.map(d=>({id:d.id,...d.data()}));
-try{firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();
+try{firebase.initializeApp(firebaseConfig);
+if(typeof appCheckKey!=='undefined'&&appCheckKey)firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(appCheckKey),true);
+auth=firebase.auth();db=firebase.firestore();
 auth.onAuthStateChanged(u=>{if(!u)return vitrin();ben=u.email.split('@')[0];yon=ben==='yonetim';sekme=yon?'Bugün':'Giriş yap';ciz()});
 }catch(e){app.textContent='Firebase ayarı eksik: ayar.js dosyasını doldur.'}
 function girisEkrani(){app.innerHTML=`<div class="giris"><img src="logo.jpg" alt="Çakır Esports logosu"><h1>ÇAKIR ESPORTS</h1>
