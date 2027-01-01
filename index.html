@@ -22,6 +22,11 @@ details{border-left:3px solid var(--k);background:var(--y);margin:8px 0;padding:
 .tablo{overflow-x:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{padding:8px;border-bottom:1px solid var(--c);text-align:left}
 button.sec{background:var(--kk);border-color:var(--k)}.hero{text-align:center;margin:20px 0}.hero img{width:180px}.hero a{color:#fff}.kadro{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kadro div{border:1px solid var(--c);padding:10px;text-align:center;cursor:pointer;overflow-wrap:anywhere}.grafik{display:flex;gap:4px;align-items:flex-end;margin-bottom:12px}.grafik div{flex:1;text-align:center;font-size:12px}.grafik i{display:block;background:var(--k)}
 nav{flex-wrap:wrap;overflow:visible!important}nav button{flex:1 1 auto}.ana-menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}.bolum>summary{font-size:19px}
+nav.eski{flex-wrap:nowrap;overflow-x:auto!important}nav.eski button{flex:0 0 auto}
+.alt-sekme button{border-radius:30px;font-weight:700;min-height:44px}
+nav.alt-menu{position:fixed;left:0;right:0;bottom:0;z-index:5;margin:0;flex-wrap:nowrap;gap:2px;background:#0b0b0b;border-top:2px solid var(--k);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav.alt-menu button{flex:1;min-width:0;font-size:12px;padding:4px 2px;border-radius:12px}nav.alt-menu span{display:block;font-size:22px}body:has(.alt-menu){padding-bottom:90px}
+nav button.on{background:var(--kk);border-color:var(--k);color:#fff}
 </style><style id="neon">
 body{font-family:'Exo 2',sans-serif;background:radial-gradient(circle at 50% 0,color-mix(in srgb,var(--k) 30%,#000),#050000 600px) #050000;min-height:100vh}
 h1,h2,h3,summary,nav button,.ana{font-family:'Exo 2',sans-serif}h1,h2{text-shadow:0 0 14px var(--k)}h2{border:0;text-align:center}
@@ -56,7 +61,7 @@ const al=async q=>(await q.get()).docs.map(d=>({id:d.id,...d.data()}));
 try{firebase.initializeApp(firebaseConfig);
 if(typeof appCheckKey!=='undefined'&&appCheckKey)firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(appCheckKey),true);
 auth=firebase.auth();db=firebase.firestore();
-auth.onAuthStateChanged(async u=>{dinlemeyiKes();if(!u){secili='grup';return vitrin()}ben=u.email.split('@')[0];yon=ben==='yonetim';await kadroYukle();if(!yon&&!OYUNCULAR.includes(ben)){alert('Bu hesap takım kadrosunda değil.');return auth.signOut()}sekme=yon?'Bugün':'Giriş yap';ciz()});
+auth.onAuthStateChanged(async u=>{dinlemeyiKes();if(!u){secili='grup';duyuruKapat();return vitrin()}ben=u.email.split('@')[0];yon=ben==='yonetim';await kadroYukle();await belge('tema').then(t=>{menuStil=t.menu||'alt'}).catch(()=>{});if(!yon&&!OYUNCULAR.includes(ben)){alert('Bu hesap takım kadrosunda değil.');return auth.signOut()}sekme=yon?'Bugün':'Giriş yap';ciz();if(!yon)duyuruGoster()});
 }catch(e){app.textContent='Firebase ayarı eksik: ayar.js dosyasını doldur.'}
 function girisEkrani(){app.innerHTML=`<div class="giris"><img src="logo.jpg" alt="Çakır Esports logosu"><h1>ÇAKIR ESPORTS</h1>
 <input id="ku" placeholder="Kullanıcı adı" autocapitalize="none"><input id="si" type="password" placeholder="Şifre"><button class="ana" id="gb">Giriş yap</button><p><button id="geri">Ana sayfaya dön</button></p></div>`;
@@ -72,11 +77,12 @@ menuBagla();
 const ic=$('ic');
 await ustKart();
 try{
+if(['Karşılaştır','Turnuva','Rozetler'].includes(sekme))return await ekstra(ic);
 if(sekme==='Maçlar')return await maclar(ic);
 if(sekme==='Sohbet')return sohbet(ic);
 if(sekme==='Yoklama')return await yoklama(ic);
 if(takimMi())return await ek(ic);
-if(sekme==='Vitrin'){await vitrinYonet(ic);await ekVitrin(ic);await klipYonet(ic);await gunKadroYonet(ic);return katla(ic)}
+if(sekme==='Vitrin'){await vitrinYonet(ic);await ekVitrin(ic);await klipYonet(ic);ayarEkle(ic);await gunKadroYonet(ic);return katla(ic)}
 if(sekme==='Başvurular')return await gelen(ic,'basvurular','Başvurular');
 if(sekme==='Öneriler')return await gelen(ic,'oneriler','Öneriler');
 if(sekme==='Duyurular')return await duyuru(ic);
@@ -259,10 +265,12 @@ if(!/^[a-z0-9]{2,20}$/.test(n)||n==='yonetim')return alert('2-20 karakter; yaln�
 if(OYUNCULAR.includes(n))return alert('Bu oyuncu zaten kadroda.');
 alert(`Giriş yapabilmesi için Firebase → Authentication → Add user ile ${n}${ALAN} hesabını da aç.`);listeKaydet([...OYUNCULAR,n])};
 ic.querySelectorAll('[data-cik]').forEach(b=>b.onclick=()=>{if(b.textContent!=='Eminim, çıkar'){b.textContent='Eminim, çıkar';return}listeKaydet(OYUNCULAR.filter(x=>x!==b.dataset.cik))})}
-const GRUPLAR=()=>yon?{'📊 Takip':['Bugün','Haftalık','Aylık','Yoklama','Gelişim','Maçlar'],'🎮 Takım':['Takvim','Taktik','Sohbet','Duyurular'],'📥 Gelenler':['Gizli notlar','Başvurular','Öneriler'],'⚙️ Site':['Vitrin']}
-:{'✅ Giriş':['Giriş yap'],'📊 Raporum':['Haftalık','Aylık','Gelişim','Maçlar'],'🎮 Takım':['Takvim','Taktik','Sohbet'],'✉️ Not':['Yönetime not']};
+const GRUPLAR=()=>yon?{'📊 Takip':['Bugün','Haftalık','Aylık','Yoklama','Gelişim'],'🏆 Maç':['Maçlar','Karşılaştır','Turnuva','Rozetler'],'🎮 Takım':['Takvim','Taktik','Sohbet','Duyurular'],'📥 Gelenler':['Gizli notlar','Başvurular','Öneriler'],'⚙️ Site':['Vitrin']}
+:{'✅ Giriş':['Giriş yap'],'📊 Raporum':['Haftalık','Aylık','Gelişim'],'🏆 Maç':['Maçlar','Karşılaştır','Turnuva','Rozetler'],'🎮 Takım':['Takvim','Taktik','Sohbet'],'✉️ Not':['Yönetime not']};
 function menu(){const G=GRUPLAR(),aktif=Object.keys(G).find(g=>G[g].includes(sekme))||Object.keys(G)[0];
 const dugme=(t,on,veri)=>`<button class="${on?'on':''}" ${veri}>${t==='Giriş yap'?'Bugünkü giriş':t==='Vitrin'?'Site ayarları':t}</button>`;
+if(menuStil==='klasik')return `<nav class="eski">${Object.values(G).flat().map(t=>dugme(t,t===sekme,`data-t="${t}"`)).join('')}</nav>`;
+if(menuStil==='alt')return `${G[aktif].length>1?`<nav class="alt-sekme">${G[aktif].map(t=>dugme(t,t===sekme,`data-t="${t}"`)).join('')}</nav>`:''}<nav class="alt-menu">${Object.keys(G).map(g=>{const [i,...a]=g.split(' ');return `<button class="${g===aktif?'on':''}" data-g="${g}"><span>${i}</span>${a.join(' ')}</button>`}).join('')}</nav>`;
 return `<nav class="ana-menu">${Object.keys(G).map(g=>dugme(g,g===aktif,`data-g="${g}"`)).join('')}</nav>${G[aktif].length>1?`<nav>${G[aktif].map(t=>dugme(t,t===sekme,`data-t="${t}"`)).join('')}</nav>`:''}`}
 function menuBagla(){app.querySelectorAll('nav [data-g]').forEach(b=>b.onclick=()=>{sekme=GRUPLAR()[b.dataset.g][0];ciz()});
 app.querySelectorAll('nav button:not([data-g])').forEach(b=>b.onclick=()=>{sekme=b.dataset.t;ciz()})}
@@ -291,8 +299,8 @@ ic.innerHTML=`<h2>Haftalık hedefler (son 7 gün)</h2>${cubuk||'<p>Henüz hedef 
 ${yon?`<input id="hm" type="number" min="0" placeholder="Maç hedefi" value="${esc(h.mac)}"><input id="hk" type="number" min="0" placeholder="Kill hedefi" value="${esc(h.kill)}"><input id="hw" type="number" min="0" placeholder="WWCD hedefi" value="${esc(h.wwcd)}"><button class="ana" id="hkay">Hedefi kaydet</button>
 <h2>Maç sonu hızlı giriş</h2><label>📷 Maç sonu ekran görüntüsü (aynı maça ait en fazla 3)<input id="ss" type="file" accept="image/*" multiple></label><p id="ssd"></p><label>Tarih<input id="mt" type="date" value="${gun()}"></label><label>Harita<select id="mh">${HARITALAR.map(x=>`<option>${x}</option>`).join('')}</select></label><input id="ms" type="number" min="1" inputmode="numeric" placeholder="Takım sıralaması">${OYUNCULAR.map(o=>`<p style="margin:8px 0 0"><b>${AD(o)}</b></p><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px">${[['kill','Kill'],['asist','Asist'],['hasar','Hasar'],['yasam','Dk']].map(([a,t])=>`<input data-k="${o}" data-a="${a}" type="number" min="0" step="any" placeholder="${t}">`).join('')}</div>`).join('')}<button class="ana" id="mk">Maçı kaydet</button>`:''}
 <h2>Harita performansı (son 30 gün)</h2><div class="tablo"><table><tr><th>Harita</th><th>Maç</th><th>Ort. sıra</th><th>Ort. kill</th><th>WWCD</th></tr>${HARITALAR.map(x=>{const a=l.filter(m=>m.harita===x),n=a.length;return `<tr><td>${x}</td><td>${n}</td><td>${n?(a.reduce((t,m)=>t+m.sira,0)/n).toFixed(1):'-'}</td><td>${n?(a.reduce((t,m)=>t+top(m),0)/n).toFixed(1):'-'}</td><td>${a.filter(m=>m.sira===1).length}</td></tr>`}).join('')}</table></div>
-<h2>Son maçlar</h2>${l.sort((a,b)=>b.zaman-a.zaman).slice(0,20).map(m=>`<div class="satir"><b>${esc(m.harita)}</b> <small>${esc(m.tarih)}</small><br>${+m.sira}. sıra, ${top(m)} kill<br><small>${Object.entries(m.kill||{}).map(([o,n])=>esc(AD(o))+': '+ +n).join(' · ')}</small>${yon?`<br><button data-sil="${m.id}">Sil</button>`:''}</div>`).join('')||'<p>Henüz maç yok.</p>'}`;
-katla(ic);if(!yon)return;
+<h2>Son maçlar</h2>${l.sort((a,b)=>b.zaman-a.zaman).slice(0,20).map(m=>`<div class="satir"><b>${esc(m.harita)}</b> <small>${esc(m.tarih)}</small><br>${+m.sira}. sıra, ${top(m)} kill<br><small>${Object.entries(m.kill||{}).map(([o,n])=>esc(AD(o))+': '+ +n).join(' · ')}</small><br><button data-mvp="${m.id}">MVP kartı</button>${yon?` <button data-sil="${m.id}">Sil</button>`:''}</div>`).join('')||'<p>Henüz maç yok.</p>'}`;
+katla(ic);ic.querySelectorAll('[data-mvp]').forEach(b=>b.onclick=()=>mvpKart(l.find(m=>m.id===b.dataset.mvp)).catch(hata));if(!yon)return;
 const yap=async f=>{try{await f();ciz()}catch(e){hata(e)}};
 $('hkay').onclick=()=>yap(()=>db.collection('ayarlar').doc('hedef').set({mac:+$('hm').value,kill:+$('hk').value,wwcd:+$('hw').value}));
 $('mk').onclick=()=>{const sira=+$('ms').value,dolu=[...ic.querySelectorAll('[data-k]')].filter(x=>x.value!==''),al_=a=>Object.fromEntries(dolu.filter(x=>x.dataset.a===a).map(x=>[x.dataset.k,+x.value]));
@@ -338,4 +346,44 @@ try{const s=await ssOku(f,okuAdlar());ic.querySelectorAll('[data-k]').forEach(x=
 $('ms').value=s.sira??'';if(HARITALAR.includes(s.harita))$('mh').value=s.harita;let n=0;
 (s.oyuncular||[]).forEach(p=>{if(!OYUNCULAR.includes(p.anahtar))return;n++;['kill','asist','hasar','yasam'].forEach(a=>{const x=ic.querySelector(`[data-k="${p.anahtar}"][data-a="${a}"]`);if(x)x.value=p[a]??''})});
 d.textContent=`${n} oyuncu bulundu. Sayıları, haritayı ve tarihi kontrol edip "Maçı kaydet"e bas.`}catch(e){console.error(e);d.textContent='Okunamadı: '+e.message}$('ss').value=''}}
+let menuStil='alt';
+const mvpPuan=(m,o)=>(+m.kill?.[o]||0)+(+m.asist?.[o]||0)*.5+(+m.hasar?.[o]||0)/200;
+async function mvpKart(m){const o=Object.keys(m.kill||{}).sort((a,b)=>mvpPuan(m,b)-mvpPuan(m,a))[0];if(!o)return;
+const logo=new Image();logo.src='logo.jpg';await logo.decode();const c=document.createElement('canvas'),g=c.getContext('2d');c.width=c.height=1080;
+const K=getComputedStyle(document.documentElement).getPropertyValue('--k').trim();
+const yaz=(t,y,f,r='#fff')=>{g.font=f;g.fillStyle=r;g.fillText(t,540,y,980)};
+g.fillStyle='#000';g.fillRect(0,0,1080,1080);g.strokeStyle=K;g.lineWidth=14;g.strokeRect(24,24,1032,1032);g.drawImage(logo,370,50,340,340);g.textAlign='center';
+yaz('MAÇIN MVP’Sİ',460,'bold 48px sans-serif',K);yaz(AD(o),590,'bold 130px sans-serif');
+[['KILL',m.kill?.[o]],['ASİST',m.asist?.[o]],['HASAR',m.hasar?.[o]]].forEach(([ad,v],i)=>{const x=220+i*320;g.font='bold 100px sans-serif';g.fillStyle='#fff';g.fillText(v??'-',x,780);g.font='32px sans-serif';g.fillStyle=K;g.fillText(ad,x,830)});
+yaz(`${m.harita} · ${m.sira}. sıra · ${m.tarih}`,930,'36px sans-serif','#bbb');yaz('ÇAKIR ESPORTS',1000,'bold 40px sans-serif');
+const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download=`mvp-${o}-${m.tarih}.png`;a.click()}
+const tablo=(baslik,satirlar)=>`<div class="tablo"><table><tr>${baslik.map(x=>`<th>${x}</th>`).join('')}</tr>${satirlar.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>`;
+function ozet(l,o){const a=l.filter(m=>o in(m.kill||{})),n=a.length,t=k=>a.reduce((s,m)=>s+(+m[k]?.[o]||0),0);return{n,kill:t('kill'),asist:t('asist'),hasar:n?Math.round(t('hasar')/n):0,yasam:n?+(t('yasam')/n).toFixed(1):0,kpm:n?+(t('kill')/n).toFixed(2):0}}
+async function ekstra(ic){const l=(await macGetir()).filter(m=>m.tarih>=gun(29));
+if(sekme==='Karşılaştır'){const sec=(id,i)=>`<select id="${id}">${OYUNCULAR.map((o,j)=>`<option value="${o}" ${i===j?'selected':''}>${AD(o)}</option>`).join('')}</select>`;
+ic.innerHTML=`<h2>Oyuncu karşılaştırma (30 gün)</h2>${sec('k1',0)}${sec('k2',1)}<div id="ks"></div>`;
+const ciz2=()=>{const a=$('k1').value,b=$('k2').value,x=ozet(l,a),y=ozet(l,b);$('ks').innerHTML=tablo(['',AD(a),AD(b)],[['Maç','n'],['Toplam kill','kill'],['Kill / maç','kpm'],['Toplam asist','asist'],['Ort. hasar','hasar'],['Ort. yaşam (dk)','yasam']].map(([ad,k])=>[ad,x[k]+(x[k]>y[k]?' ▲':''),y[k]+(y[k]>x[k]?' ▲':'')]))};
+$('k1').onchange=$('k2').onchange=ciz2;return ciz2()}
+if(sekme==='Turnuva'){ic.innerHTML=`<h2>Turnuva puan tablosu</h2><label>Başlangıç<input id="t1" type="date" value="${gun()}"></label><label>Bitiş<input id="t2" type="date" value="${gun()}"></label><label>Sıralama puanları (1.’den itibaren)<input id="tp" value="10,6,5,4,3,2,1,1"></label><label>Kill başı puan<input id="tk" type="number" step="any" value="1"></label><div id="ts"></div>`;
+const hesap=()=>{const P=$('tp').value.split(',').map(Number),kp=+$('tk').value;let top=0;const r=l.filter(m=>m.tarih>=$('t1').value&&m.tarih<=$('t2').value).sort((a,b)=>a.zaman-b.zaman).map((m,i)=>{const s=P[m.sira-1]||0,k=Object.values(m.kill||{}).reduce((a,b)=>a+b,0),p=s+k*kp;top+=p;return[i+1,esc(m.harita),+m.sira,s,k,p]});
+$('ts').innerHTML=tablo(['Maç','Harita','Sıra','Sıra puanı','Kill','Toplam'],r)+`<div class="uyari">Genel toplam: <b>${top}</b> puan</div>`};
+['t1','t2','tp','tk'].forEach(i=>$(i).onchange=hesap);return hesap()}
+const s=OYUNCULAR.map(o=>[o,ozet(l,o)]),en=(ad,d)=>{const x=[...d].sort((a,b)=>b[1]-a[1])[0];return x&&x[1]>0?`<div class="satir">${ad}<br><b>${AD(x[0])}</b> <small>${x[1]}</small></div>`:''};
+let h=en('💀 En çok kill',s.map(([o,z])=>[o,z.kill]))+en('🤝 En çok asist',s.map(([o,z])=>[o,z.asist]))+en('💥 En yüksek ortalama hasar',s.map(([o,z])=>[o,z.hasar]))+en('🛡️ En uzun ortalama yaşam (dk)',s.map(([o,z])=>[o,z.yasam]))+en('🔥 En çok maça çıkan',s.map(([o,z])=>[o,z.n]));
+if(yon){const v=await al(db.collection('gunluk').where('tarih','>=',gun(29)));h+=en('📅 Antrenmanı aksatmayan (gün)',OYUNCULAR.map(o=>[o,v.filter(x=>x.oyuncu===o).length]))}
+ic.innerHTML='<h2>Rozetler (son 30 gün)</h2>'+(h||'<p>Henüz veri yok.</p>')}
+function ayarEkle(ic){ic.insertAdjacentHTML('beforeend',`<h2>Menü görünümü</h2><div>${[['alt','Yeni (alt menü)'],['gruplu','Gruplu (önceki)'],['klasik','Eski (tek sıra sekme)']].map(([k,t])=>`<button data-menu="${k}" class="${menuStil===k?'sec':''}">${t}</button> `).join('')}</div>
+<h2>Veri yedeği</h2><div><p>Kayıtları tek dosya olarak indirir. Gizli notlar da içindedir, dosyayı paylaşma. Özel mesajlar dahil değildir.</p><button class="ana" id="yedek">Yedeği indir</button></div>`);
+ic.querySelectorAll('[data-menu]').forEach(b=>b.onclick=async()=>{try{await db.collection('ayarlar').doc('tema').set({menu:b.dataset.menu},{merge:true});menuStil=b.dataset.menu;ciz()}catch(e){hata(e)}});
+$('yedek').onclick=async()=>{try{const y={tarih:gun()};for(const k of ['ayarlar','gunluk','maclar','takvim','taktik','sonuclar','duyurular','klipler','notlar','basvurular','oneriler','grup'])y[k]=await al(db.collection(k));
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(y)],{type:'application/json'}));a.download='cakir-yedek-'+gun()+'.json';a.click()}catch(e){hata(e)}}}
+const duyuruKapat=()=>document.getElementById('duyuruPencere')?.remove();
+async function duyuruGoster(){duyuruKapat();const anahtar='okunan_'+ben;let okunan=[];
+try{okunan=JSON.parse(localStorage.getItem(anahtar))||[]}catch(e){}
+try{const l=(await duyuruListe()).filter(x=>!okunan.includes(x.id));if(!l.length||!auth.currentUser)return;duyuruKapat();
+const p=document.createElement('div');p.id='duyuruPencere';p.style.cssText='position:fixed;inset:0;z-index:20;background:#000c;overflow-y:auto;padding:70px 16px 16px';
+p.innerHTML=`<div style="max-width:480px;margin:auto"><h2>📢 Duyuru</h2>${l.map(x=>`<div class="satir" style="position:relative;padding-right:52px;background:#121212"><button data-id="${x.id}" aria-label="Duyuruyu kapat" style="position:absolute;top:6px;right:6px;width:40px;height:40px;padding:0">✕</button><p style="white-space:pre-wrap;margin:0">${esc(x.metin)}</p><small>${new Date(x.zaman).toLocaleDateString('tr-TR')}</small></div>`).join('')}</div>`;
+document.body.append(p);
+p.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{okunan.push(b.dataset.id);try{localStorage.setItem(anahtar,JSON.stringify(okunan.slice(-50)))}catch(e){}b.parentElement.remove();if(!p.querySelector('[data-id]'))p.remove()})
+}catch(e){console.error(e)}}
 </script></body></html>
