@@ -1,7 +1,7 @@
 <!doctype html><html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>ÇAKIR ESPORTS | Takım Takip</title><link rel="icon" href="logo.jpg"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#000000"><link rel="apple-touch-icon" href="icon-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--k:#ed1c24;--kk:#b51218;--g:#98999c;--y:#121212;--c:#2e2e2e;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;background:#000;color:#eee;font:16px/1.5 Barlow,sans-serif}
@@ -20,6 +20,14 @@ details{border-left:3px solid var(--k);background:var(--y);margin:8px 0;padding:
 .uyari{border:1px solid var(--k);background:#2a0507;padding:10px;margin:12px 0;border-radius:4px}
 .satir{border-bottom:1px solid var(--c);padding:10px 0;overflow-wrap:anywhere}small{color:var(--g)}
 .tablo{overflow-x:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{padding:8px;border-bottom:1px solid var(--c);text-align:left}
+body{font-family:'Exo 2',sans-serif;background:radial-gradient(circle at 50% 0,#4a070a,#050000 600px) #050000;min-height:100vh}
+h1,h2,h3,summary,nav button,.ana{font-family:'Exo 2',sans-serif}h1,h2{text-shadow:0 0 14px #ed1c24}h2{border:0;text-align:center}
+button,nav .on{border:1px solid var(--k);border-radius:30px;box-shadow:0 0 8px #ed1c2466}button.ana{background:transparent;border:2px solid var(--k);box-shadow:0 0 12px var(--k)}button.sec,nav .on{background:var(--kk)}
+input,select,textarea{background:#120405;border-color:#6d1216;border-radius:14px}
+.satir,details,.uyari,.kadro div{background:#120405;border:1px solid var(--k);border-radius:16px;box-shadow:0 0 12px #ed1c2455;padding:12px;margin:10px 0}
+.kadro{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kadro div{margin:0;text-align:center;overflow-wrap:anywhere}
+.hero{text-align:center;margin:20px 0}.hero img{width:180px}.hero a{display:inline-block;color:#fff;text-decoration:none;border:2px solid var(--k);border-radius:30px;padding:10px 22px;box-shadow:0 0 12px var(--k)}
+.grafik{display:flex;gap:4px;align-items:flex-end;margin-bottom:12px}.grafik div{flex:1;text-align:center;font-size:12px}.grafik i{display:block;background:var(--k);box-shadow:0 0 8px var(--k);border-radius:6px 6px 0 0}
 </style></head><body><main id="app">Yükleniyor…</main>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -51,13 +59,14 @@ $('geri').onclick=vitrin;
 $('gb').onclick=()=>{const k=$('ku').value.trim().replace(/[İIı]/g,'i').toLowerCase();
 auth.signInWithEmailAndPassword(k+ALAN,$('si').value).catch(()=>alert('Kullanıcı adı veya şifre yanlış.'))}}
 async function ciz(){
-const S=yon?['Bugün','Haftalık','Aylık','Gizli notlar','Duyurular','Vitrin','Başvurular','Öneriler']:['Giriş yap','Haftalık','Aylık','Yönetime not'];
+const S=yon?['Bugün','Haftalık','Aylık','Gizli notlar','Duyurular','Vitrin','Başvurular','Öneriler','Takvim','Gelişim','Taktik']:['Giriş yap','Haftalık','Aylık','Yönetime not','Takvim','Gelişim','Taktik'];
 app.innerHTML=`<header><img src="logo.jpg" alt=""><h1>${yon?'Yönetim':esc(AD(ben))}</h1><button id="ck">Çıkış</button></header>
 <nav>${S.map(s=>`<button class="${s===sekme?'on':''}">${s==='Giriş yap'?'Bugünkü giriş':s}</button>`).join('')}</nav><section id="ic">Yükleniyor…</section>`;
 $('ck').onclick=()=>auth.signOut();
 app.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{sekme=S[i];ciz()});
 const ic=$('ic');
 try{
+if(takimMi())return await ek(ic);
 if(sekme==='Vitrin')return await vitrinYonet(ic);
 if(sekme==='Başvurular')return await gelen(ic,'basvurular','Başvurular');
 if(sekme==='Öneriler')return await gelen(ic,'oneriler','Öneriler');
@@ -67,7 +76,7 @@ if(sekme==='Yönetime not')return notYaz(ic);
 let q=db.collection('gunluk');if(!yon)q=q.where('oyuncu','==',ben);else q=q.where('tarih','>=',gun(29));
 const v=await al(q);
 if(!yon&&sekme==='Giriş yap')await form(ic,v);
-else if(sekme==='Bugün')bugun(ic,v);
+else if(sekme==='Bugün'){bugun(ic,v);haftaninOyuncusu(v)}
 else rapor(ic,v,sekme==='Haftalık'?7:30)
 }catch(e){ic.textContent='Veri alınamadı: '+e.message}}
 async function duyuruListe(){return (await al(db.collection('duyurular').orderBy('zaman','desc').limit(10)))}
@@ -125,8 +134,9 @@ do{const o=Math.min(1,en/Math.max(r.width,r.height)),c=document.createElement('c
 c.getContext('2d').drawImage(r,0,0,c.width,c.height);v=c.toDataURL('image/jpeg',.75);en*=.8}while(v.length>300000);return v}
 async function vitrin(){app.innerHTML=`<header><img src="logo.jpg" alt=""><h1>ÇAKIR ESPORTS</h1><button id="tg">Takım girişi</button></header><section id="v">Yükleniyor…</section>`;
 $('tg').onclick=girisEkrani;const v=$('v');
-try{const [a,k,s]=await Promise.all([belge('alim'),belge('kadro'),sonucListe()]);if(auth.currentUser||!v.isConnected)return;
-v.innerHTML=`<h2>Kadro</h2>${OYUNCULAR.map(o=>`<div class="satir"><b>${AD(o)}</b> <small>${esc(k[o])}</small></div>`).join('')}
+try{const [a,k,s,h]=await Promise.all([belge('alim'),belge('kadro'),sonucListe(),belge('hafta')]);if(auth.currentUser||!v.isConnected)return;
+v.innerHTML=`<div class="hero"><img src="logo.jpg" alt="Çakır Esports logosu"><p>PUBG Mobile takımı</p><a href="https://www.instagram.com/ckr_esports.tr" target="_blank" rel="noopener">Instagram: ckr_esports.tr</a></div>${hKart(h)}
+<h2>Kadro</h2><div class="kadro">${OYUNCULAR.map(o=>`<div><b>${AD(o)}</b><br><small>${esc(k[o])}</small></div>`).join('')}</div>
 <h2>Sonuçlar</h2>${s.map(sSatir).join('')||'<p>Sonuçlar yakında eklenecek.</p>'}
 <h2>Oyuncu alımı</h2>${a.acik?'<label>Instagram kullanıcı adın<input id="ig" maxlength="31" autocapitalize="none"></label><button class="ana" id="bg">Başvuruyu gönder</button>':'<p>Oyuncu alımı şu an kapalı.</p>'}
 <h2>Yönetime öneri</h2><textarea id="on" rows="4" maxlength="500"></textarea><button class="ana" id="og">Öneriyi gönder</button>`;
@@ -152,4 +162,23 @@ $('kk').onclick=()=>yap(()=>db.collection('ayarlar').doc('kadro').set(Object.fro
 silBagla(ic,'sonuclar')}
 async function gelen(ic,kol,baslik){const l=await al(db.collection(kol).orderBy('zaman','desc').limit(100));
 ic.innerHTML=`<h2>${baslik}</h2>`+(l.map(x=>`<div class="satir">${x.instagram?`<a style="color:#fff" target="_blank" rel="noopener" href="https://instagram.com/${encodeURIComponent(x.instagram)}">@${esc(x.instagram)}</a>`:esc(x.metin)}<br><small>${new Date(x.zaman).toLocaleString('tr-TR')}</small><br><button data-sil="${x.id}">Sil</button></div>`).join('')||'<p>Henüz gelen yok.</p>');silBagla(ic,kol)}
+const takimMi=()=>['Takvim','Gelişim','Taktik'].includes(sekme);
+async function ek(ic){
+const yap=async f=>{try{await f();ciz()}catch(e){hata(e)}};
+if(sekme==='Takvim'){const l=await al(db.collection('takvim').orderBy('zaman'));
+ic.innerHTML=(yon?'<h2>Maç ekle</h2><input id="ta" placeholder="Maç / scrim adı"><input id="tz" type="datetime-local"><button class="ana" id="te">Takvime ekle</button>':'')+'<h2>Takvim</h2>'+(l.map(m=>`<div class="satir"><b>${esc(m.ad)}</b><br>${esc(m.zaman.replace('T',' '))}<br><small>${OYUNCULAR.map(o=>AD(o)+': '+esc(m.gelen?.[o]||'cevap yok')).join(' · ')}</small><br>${yon?`<button data-sil="${m.id}">Sil</button>`:['Geliyorum','Gelemiyorum'].map(c=>`<button class="${m.gelen?.[ben]===c?'sec':''}" data-id="${m.id}" data-c="${c}">${c}</button> `).join('')}</div>`).join('')||'<p>Planlanmış maç yok.</p>');
+if(yon)$('te').onclick=()=>{if(!$('ta').value.trim()||!$('tz').value)return alert('Ad ve tarih gir.');yap(()=>db.collection('takvim').add({ad:$('ta').value.trim(),zaman:$('tz').value,gelen:{}}))};
+ic.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>yap(()=>db.collection('takvim').doc(b.dataset.id).update({['gelen.'+ben]:b.dataset.c})));
+return silBagla(ic,'takvim')}
+if(sekme==='Taktik'){const l=await al(db.collection('taktik').orderBy('zaman','desc'));
+ic.innerHTML=(yon?'<h2>Taktik ekle</h2><select id="th">'+['Erangel','Miramar','Sanhok','Livik','Rondo','Genel'].map(h=>`<option>${h}</option>`).join('')+'</select><textarea id="tm" rows="5" placeholder="İniş, rotasyon, görevler"></textarea><button class="ana" id="te">Kaydet</button>':'')+'<h2>Taktik köşesi</h2>'+(l.map(x=>`<details><summary>${esc(x.harita)}, ${new Date(x.zaman).toLocaleDateString('tr-TR')}</summary><p style="white-space:pre-wrap">${esc(x.metin)}</p>${yon?`<button data-sil="${x.id}">Sil</button>`:''}</details>`).join('')||'<p>Henüz taktik yok.</p>');
+if(yon)$('te').onclick=()=>{const metin=$('tm').value.trim();if(metin)yap(()=>db.collection('taktik').add({harita:$('th').value,metin,zaman:Date.now()}))};
+return silBagla(ic,'taktik')}
+let q=db.collection('gunluk');q=yon?q.where('tarih','>=',gun(55)):q.where('oyuncu','==',ben);const v=await al(q);
+ic.innerHTML='<h2>Son 8 hafta</h2>'+(yon?OYUNCULAR:[ben]).map(o=>{const h=[7,6,5,4,3,2,1,0].map(i=>{const l=v.filter(x=>x.oyuncu===o&&x.tarih<=gun(i*7)&&x.tarih>=gun(i*7+6)),m=l.reduce((t,x)=>t+x.mac,0);return{t:gun(i*7).slice(5),k:m?l.reduce((t,x)=>t+x.kill,0)/m:0,h:m?l.reduce((t,x)=>t+x.hasar,0)/m:0}});
+return `<h3>${AD(o)}</h3>`+[['k','Kill / maç',2],['h','Ortalama hasar',0]].map(([a,ad,n])=>{const en=Math.max(...h.map(x=>x[a]))||1;return `<small>${ad}</small><div class="grafik">${h.map(x=>`<div><small>${x[a].toFixed(n)}</small><i style="height:${x[a]/en*70}px"></i><small>${x.t}</small></div>`).join('')}</div>`}).join('')}).join('')}
+async function haftaninOyuncusu(v){const s=v.filter(x=>x.tarih>=gun(6));
+const p=OYUNCULAR.map(o=>[o,s.filter(x=>x.oyuncu===o).reduce((t,x)=>t+x.kill+x.hasar/200+x.wwcd*5+(x.yapilan||[]).length/5,0)]).sort((a,b)=>b[1]-a[1]);
+if(p[0][1]>0)await db.collection('ayarlar').doc('hafta').set({nick:p[0][0]}).catch(()=>{})}
+const hKart=h=>OYUNCULAR.includes(h.nick)?`<div class="uyari">Haftanın oyuncusu: <b>${AD(h.nick)}</b></div>`:'';
 </script></body></html>
