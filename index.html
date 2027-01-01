@@ -61,19 +61,19 @@ const al=async q=>(await q.get()).docs.map(d=>({id:d.id,...d.data()}));
 try{firebase.initializeApp(firebaseConfig);
 if(typeof appCheckKey!=='undefined'&&appCheckKey)firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(appCheckKey),true);
 auth=firebase.auth();db=firebase.firestore();
-auth.onAuthStateChanged(async u=>{dinlemeyiKes();if(!u){secili='grup';duyuruKapat();return vitrin()}ben=u.email.split('@')[0];yon=ben==='yonetim';await kadroYukle();await belge('tema').then(t=>{menuStil=t.menu||'alt'}).catch(()=>{});if(!yon&&!OYUNCULAR.includes(ben)){alert('Bu hesap takım kadrosunda değil.');return auth.signOut()}sekme=yon?'Bugün':'Giriş yap';ciz();if(!yon)duyuruGoster()});
+auth.onAuthStateChanged(async u=>{dinlemeyiKes();if(!u){secili='grup';duyuruKapat();return vitrin()}ben=u.email.split('@')[0];yon=u.email==='yonetim'+ALAN;if(!yon)takim=u.email.endsWith(AKA_ALAN)?'akademi_':'';await kadroYukle();await belge('tema').then(t=>{menuStil=t.menu||'alt'}).catch(()=>{});if(!yon&&!OYUNCULAR.includes(ben)){alert('Bu hesap takım kadrosunda değil.');return auth.signOut()}sekme=yon?'Bugün':'Giriş yap';ciz();if(!yon)duyuruGoster()});
 }catch(e){app.textContent='Firebase ayarı eksik: ayar.js dosyasını doldur.'}
-function girisEkrani(){app.innerHTML=`<div class="giris"><img src="logo.jpg" alt="Çakır Esports logosu"><h1>ÇAKIR ESPORTS</h1>
+function girisEkrani(aka){takim=aka===true?'akademi_':'';app.innerHTML=`<div class="giris"><img src="logo.jpg" alt="Çakır Esports logosu"><h1>ÇAKIR ESPORTS${takim?' ACADEMY':''}</h1>
 <input id="ku" placeholder="Kullanıcı adı" autocapitalize="none"><input id="si" type="password" placeholder="Şifre"><button class="ana" id="gb">Giriş yap</button><p><button id="geri">Ana sayfaya dön</button></p></div>`;
 $('geri').onclick=vitrin;gkEkle(document.querySelector('.giris h1'),'afterend');
 $('gb').onclick=()=>{const k=$('ku').value.trim().replace(/[İIı]/g,'i').toLowerCase();
-auth.signInWithEmailAndPassword(k+ALAN,$('si').value).catch(()=>alert('Kullanıcı adı veya şifre yanlış.'))}}
+auth.signInWithEmailAndPassword(k+(k==='yonetim'?ALAN:alanAdi()),$('si').value).catch(()=>alert('Kullanıcı adı veya şifre yanlış.'))}}
 async function sayfaCiz(){
 dinlemeyiKes();
-app.innerHTML=`<header><img src="logo.jpg" alt=""><h1>${yon?'Yönetim':esc(AD(ben))}</h1><button id="ck">Çıkış</button></header>
+app.innerHTML=`<header><img src="logo.jpg" alt=""><h1>${yon?'Yönetim':esc(AD(ben))}${takim?' · Academy':''}</h1><button id="ck">Çıkış</button></header>
 ${menu()}<section id="ic">Yükleniyor…</section>`;
 $('ck').onclick=()=>auth.signOut();
-menuBagla();
+menuBagla();takimSecici();
 const ic=$('ic');
 await ustKart();
 try{
@@ -146,15 +146,15 @@ const sSatir=x=>`<div class="satir"><b>${esc(x.ad||'Maç sonucu')}</b> <small>${
 async function kucult(dosya){const r=await createImageBitmap(dosya);let en=1280,v;
 do{const o=Math.min(1,en/Math.max(r.width,r.height)),c=document.createElement('canvas');c.width=Math.round(r.width*o);c.height=Math.round(r.height*o);
 c.getContext('2d').drawImage(r,0,0,c.width,c.height);v=c.toDataURL('image/jpeg',.75);en*=.8}while(v.length>300000);return v}
-async function vitrin(){app.innerHTML=`<header><img src="logo.jpg" alt=""><h1>ÇAKIR ESPORTS</h1><button id="tg">Takım girişi</button></header><section id="v">Yükleniyor…</section>`;
-$('tg').onclick=girisEkrani;const v=$('v');
+async function vitrin(){takim='';app.innerHTML=`<header><img src="logo.jpg" alt=""><h1>ÇAKIR ESPORTS</h1><span><button id="tg">Takım girişi</button> <button id="ag">Academy girişi</button></span></header><section id="v">Yükleniyor…</section>`;
+$('tg').onclick=()=>girisEkrani(false);$('ag').onclick=()=>girisEkrani(true);const v=$('v');
 try{await kadroYukle();const [a,k,s,h]=await Promise.all([belge('alim'),belge('kadro'),sonucListe(),belge('hafta')]);if(auth.currentUser||!v.isConnected)return;
 v.innerHTML=`<div class="hero"><img src="logo.jpg" alt="Çakır Esports logosu"><p>PUBG Mobile takımı</p><a href="https://www.instagram.com/ckr_esports.tr" target="_blank" rel="noopener">Instagram: ckr_esports.tr</a></div>${hKart(h)}
 <h2>Kadro</h2><div class="kadro">${OYUNCULAR.map(o=>`<div data-o="${o}" role="button" tabindex="0"><b>${AD(o)}</b><br><small>${esc(k[o])}</small></div>`).join('')}</div>
 <h2>Sonuçlar</h2>${s.map(sSatir).join('')||'<p>Sonuçlar yakında eklenecek.</p>'}
 <h2>Oyuncu alımı</h2>${a.acik?'<label>Instagram kullanıcı adın<input id="ig" maxlength="31" autocapitalize="none"></label><button class="ana" id="bg">Başvuruyu gönder</button>':'<p>Oyuncu alımı şu an kapalı.</p>'}
 <h2>Yönetime öneri</h2><textarea id="on" rows="4" maxlength="500"></textarea><button class="ana" id="og">Öneriyi gönder</button>`;
-gkEkle(v,'afterbegin');klipEkle(v);
+gkEkle(v,'afterbegin');klipEkle(v);akademiKadro(v);
 v.querySelectorAll('[data-o]').forEach(x=>x.onclick=()=>profil(x.dataset.o,k[x.dataset.o]).catch(hata));
 if(a.acik)$('bg').onclick=async()=>{const instagram=$('ig').value.trim().replace(/^@/,'').replace(/[İı]/g,'i').toLowerCase();
 if(!/^[a-z0-9._]{1,30}$/.test(instagram))return alert('Geçerli bir Instagram kullanıcı adı yaz.');
@@ -256,14 +256,15 @@ const yolla=()=>{const metin=$('msj').value.trim();if(!metin)return;$('msj').val
 $('gonder').onclick=yolla;$('msj').onkeydown=e=>{if(e.key==='Enter')yolla()}}
 const ROLLER=['IGL','CO IGL','FRAGGER','SUPPORT'];
 const RENKLER={'Kırmızı':['#ed1c24','#b51218'],'Mavi':['#1e7bff','#1257b8'],'Yeşil':['#12a84a','#0b7533'],'Mor':['#9b3dff','#6b22b8'],'Turuncu':['#f26a00','#b34e00'],'Pembe':['#e8217a','#a91357']};
-async function kadroYukle(){try{const l=(await belge('oyuncular')).liste;if(Array.isArray(l))OYUNCULAR.splice(0,OYUNCULAR.length,...l.filter(x=>/^[a-z0-9]{2,20}$/.test(x)));
-else if(auth.currentUser?.email==='yonetim'+ALAN)await db.collection('ayarlar').doc('oyuncular').set({liste:[...OYUNCULAR]})}catch(e){console.error(e)}}
+async function kadroYukle(){try{const t=takim,l=(await belge('oyuncular')).liste,yeni=Array.isArray(l)?l.filter(x=>/^[a-z0-9]{2,20}$/.test(x)):t?[]:ASIL;
+OYUNCULAR.splice(0,OYUNCULAR.length,...yeni);
+if(!Array.isArray(l)&&auth.currentUser?.email==='yonetim'+ALAN)await db.collection('ayarlar').doc('oyuncular').set({liste:[...yeni]})}catch(e){console.error(e)}}
 const listeKaydet=async l=>{try{await db.collection('ayarlar').doc('oyuncular').set({liste:l});await kadroYukle();ciz()}catch(e){hata(e)}};
 function oyuncuYonet(ic){ic.insertAdjacentHTML('afterbegin',`<h2>Oyuncular</h2>${OYUNCULAR.map(o=>`<div class="satir"><b>${AD(o)}</b> <button data-cik="${o}">Takımdan çıkar</button></div>`).join('')}<input id="yeni" placeholder="Yeni oyuncu kullanıcı adı" autocapitalize="none"><button class="ana" id="ekle">Oyuncu ekle</button>`);
 $('ekle').onclick=()=>{const n=$('yeni').value.trim().replace(/[İIı]/g,'i').toLowerCase();
 if(!/^[a-z0-9]{2,20}$/.test(n)||n==='yonetim')return alert('2-20 karakter; yalnızca İngilizce harf ve rakam kullan.');
 if(OYUNCULAR.includes(n))return alert('Bu oyuncu zaten kadroda.');
-alert(`Giriş yapabilmesi için Firebase → Authentication → Add user ile ${n}${ALAN} hesabını da aç.`);listeKaydet([...OYUNCULAR,n])};
+alert(`Giriş yapabilmesi için Firebase → Authentication → Add user ile ${n}${alanAdi()} hesabını da aç.`);listeKaydet([...OYUNCULAR,n])};
 ic.querySelectorAll('[data-cik]').forEach(b=>b.onclick=()=>{if(b.textContent!=='Eminim, çıkar'){b.textContent='Eminim, çıkar';return}listeKaydet(OYUNCULAR.filter(x=>x!==b.dataset.cik))})}
 const GRUPLAR=()=>yon?{'📊 Takip':['Bugün','Haftalık','Aylık','Yoklama','Gelişim'],'🏆 Maç':['Maçlar','Karşılaştır','Turnuva','Rozetler'],'🎮 Takım':['Takvim','Taktik','Sohbet','Duyurular'],'📥 Gelenler':['Gizli notlar','Başvurular','Öneriler'],'⚙️ Site':['Vitrin']}
 :{'✅ Giriş':['Giriş yap'],'📊 Raporum':['Haftalık','Aylık','Gelişim'],'🏆 Maç':['Maçlar','Karşılaştır','Turnuva','Rozetler'],'🎮 Takım':['Takvim','Taktik','Sohbet'],'✉️ Not':['Yönetime not']};
@@ -376,7 +377,7 @@ function ayarEkle(ic){ic.insertAdjacentHTML('beforeend',`<h2>Menü görünümü<
 <h2>Veri yedeği</h2><div><p>Kayıtları tek dosya olarak indirir. Gizli notlar da içindedir, dosyayı paylaşma. Özel mesajlar dahil değildir.</p><button class="ana" id="yedek">Yedeği indir</button></div>`);
 ic.querySelectorAll('[data-menu]').forEach(b=>b.onclick=async()=>{try{await db.collection('ayarlar').doc('tema').set({menu:b.dataset.menu},{merge:true});menuStil=b.dataset.menu;ciz()}catch(e){hata(e)}});
 $('yedek').onclick=async()=>{try{const y={tarih:gun()};for(const k of ['ayarlar','gunluk','maclar','takvim','taktik','sonuclar','duyurular','klipler','notlar','basvurular','oneriler','grup'])y[k]=await al(db.collection(k));
-const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(y)],{type:'application/json'}));a.download='cakir-yedek-'+gun()+'.json';a.click()}catch(e){hata(e)}}}
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(y)],{type:'application/json'}));a.download='cakir-yedek-'+(takim?'academy-':'')+gun()+'.json';a.click()}catch(e){hata(e)}}}
 const duyuruKapat=()=>document.getElementById('duyuruPencere')?.remove();
 async function duyuruGoster(){duyuruKapat();const anahtar='okunan_'+ben;let okunan=[];
 try{okunan=JSON.parse(localStorage.getItem(anahtar))||[]}catch(e){}
@@ -386,4 +387,16 @@ p.innerHTML=`<div style="max-width:480px;margin:auto"><h2>📢 Duyuru</h2>${l.ma
 document.body.append(p);
 p.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{okunan.push(b.dataset.id);try{localStorage.setItem(anahtar,JSON.stringify(okunan.slice(-50)))}catch(e){}b.parentElement.remove();if(!p.querySelector('[data-id]'))p.remove()})
 }catch(e){console.error(e)}}
+const AKA_ALAN='@academy.cakiresports.app',ASIL=[...OYUNCULAR];
+let takim='';
+const alanAdi=()=>takim?AKA_ALAN:ALAN;
+// Academy verileri "akademi_" önekli ayrı koleksiyonlarda durur; vitrin içerikleri ortaktır
+if(db){const asil=db.collection.bind(db),ORTAK=['sonuclar','klipler','basvurular','oneriler'];
+db.collection=ad=>{if(!takim||ORTAK.includes(ad))return asil(ad);
+if(ad==='ayarlar')return{doc:id=>asil((['tema','alim'].includes(id)?'':takim)+'ayarlar').doc(id),get:()=>asil(takim+'ayarlar').get()};
+return asil(takim+ad)}}
+function takimSecici(){if(!yon)return;app.querySelector('header').insertAdjacentHTML('afterend',`<div style="display:flex;gap:8px;margin-top:10px">${[['','As kadro'],['akademi_','Academy']].map(([k,t])=>`<button data-takim="${k}" class="${takim===k?'sec':''}" style="flex:1;font-weight:700">${t}</button>`).join('')}</div>`);
+app.querySelectorAll('[data-takim]').forEach(b=>b.onclick=async()=>{takim=b.dataset.takim;secili='grup';Object.keys(acik).forEach(k=>delete acik[k]);await kadroYukle();ciz()})}
+async function akademiKadro(v){try{const f=firebase.firestore(),oku=async id=>(await f.collection('akademi_ayarlar').doc(id).get()).data()||{};
+const [o,r]=await Promise.all([oku('oyuncular'),oku('kadro')]);if(v.isConnected&&o.liste?.length)v.insertAdjacentHTML('beforeend',`<h2>Academy kadrosu</h2><div class="kadro">${o.liste.map(x=>`<div><b>${esc(AD(x))}</b><br><small>${esc(r[x])}</small></div>`).join('')}</div>`)}catch(e){console.error(e)}}
 </script></body></html>
