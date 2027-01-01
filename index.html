@@ -1,7 +1,7 @@
 <!doctype html><html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>ÇAKIR ESPORTS | Takım Takip</title><link rel="icon" href="logo.jpg"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#000000"><link rel="apple-touch-icon" href="icon-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;700&family=Barlow:wght@400;600&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root{--k:#ed1c24;--kk:#b51218;--g:#98999c;--y:#121212;--c:#2e2e2e;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;background:#000;color:#eee;font:16px/1.5 Barlow,sans-serif}
@@ -47,7 +47,7 @@ const ANT={
 const TOPLAM=Object.values(ANT).join().split(',').length;
 const app=document.getElementById('app'),$=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const AD=n=>n==='drago'?'WHİSKEYY':n.toUpperCase();
+const AD=n=>n.toUpperCase();
 const gun=(g=0)=>{const d=new Date();d.setDate(d.getDate()-g);return d.toLocaleDateString('sv-SE',{timeZone:'Europe/Istanbul'})};
 let auth,db,ben,yon,sekme;
 const hata=e=>alert('İşlem yapılamadı: '+e.message);
@@ -188,7 +188,7 @@ ic.innerHTML='<h2>Son 8 hafta</h2>'+(yon?OYUNCULAR:[ben]).map(o=>{const h=[7,6,5
 return `<h3>${AD(o)}</h3>`+[['k','Kill / maç',2],['h','Ortalama hasar',0]].map(([a,ad,n])=>{const en=Math.max(...h.map(x=>x[a]))||1;return `<small>${ad}</small><div class="grafik">${h.map(x=>`<div><small>${x[a].toFixed(n)}</small><i style="height:${x[a]/en*70}px"></i><small>${x.t}</small></div>`).join('')}</div>`}).join('')}).join('')}
 async function haftaninOyuncusu(v){const s=v.filter(x=>x.tarih>=gun(6));
 const p=OYUNCULAR.map(o=>[o,s.filter(x=>x.oyuncu===o).reduce((t,x)=>t+x.kill+x.hasar/200+x.wwcd*5+(x.yapilan||[]).length/5,0)]).sort((a,b)=>b[1]-a[1]);
-if(p[0][1]>0)await db.collection('ayarlar').doc('hafta').set({nick:p[0][0]}).catch(()=>{})}
+if(p[0]&&p[0][1]>0)await db.collection('ayarlar').doc('hafta').set({nick:p[0][0]}).catch(()=>{})}
 const hKart=h=>OYUNCULAR.includes(h.nick)?`<div class="uyari">Haftanın oyuncusu: <b>${AD(h.nick)}</b></div>`:'';
 const temaUygula=(ad,renk)=>{document.getElementById('neon').media=ad==='klasik'?'not all':'all';const [k,kk]=RENKLER[renk]||RENKLER['Kırmızı'];document.documentElement.style.setProperty('--k',k);document.documentElement.style.setProperty('--kk',kk)};
 if(db)belge('tema').then(t=>temaUygula(t.ad,t.renk)).catch(()=>{});
