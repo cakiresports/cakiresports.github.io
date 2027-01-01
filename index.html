@@ -55,7 +55,7 @@ const al=async q=>(await q.get()).docs.map(d=>({id:d.id,...d.data()}));
 try{firebase.initializeApp(firebaseConfig);
 if(typeof appCheckKey!=='undefined'&&appCheckKey)firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(appCheckKey),true);
 auth=firebase.auth();db=firebase.firestore();
-auth.onAuthStateChanged(u=>{if(!u)return vitrin();ben=u.email.split('@')[0];yon=ben==='yonetim';sekme=yon?'Bugün':'Giriş yap';ciz()});
+auth.onAuthStateChanged(u=>{dinlemeyiKes();if(!u){secili='grup';return vitrin()}ben=u.email.split('@')[0];yon=ben==='yonetim';sekme=yon?'Bugün':'Giriş yap';ciz()});
 }catch(e){app.textContent='Firebase ayarı eksik: ayar.js dosyasını doldur.'}
 function girisEkrani(){app.innerHTML=`<div class="giris"><img src="logo.jpg" alt="Çakır Esports logosu"><h1>ÇAKIR ESPORTS</h1>
 <input id="ku" placeholder="Kullanıcı adı" autocapitalize="none"><input id="si" type="password" placeholder="Şifre"><button class="ana" id="gb">Giriş yap</button><p><button id="geri">Ana sayfaya dön</button></p></div>`;
@@ -63,7 +63,8 @@ $('geri').onclick=vitrin;
 $('gb').onclick=()=>{const k=$('ku').value.trim().replace(/[İIı]/g,'i').toLowerCase();
 auth.signInWithEmailAndPassword(k+ALAN,$('si').value).catch(()=>alert('Kullanıcı adı veya şifre yanlış.'))}}
 async function ciz(){
-const S=yon?['Bugün','Haftalık','Aylık','Gizli notlar','Duyurular','Vitrin','Başvurular','Öneriler','Takvim','Gelişim','Taktik','Yoklama']:['Giriş yap','Haftalık','Aylık','Yönetime not','Takvim','Gelişim','Taktik'];
+dinlemeyiKes();
+const S=yon?['Bugün','Haftalık','Aylık','Gizli notlar','Duyurular','Vitrin','Başvurular','Öneriler','Takvim','Gelişim','Taktik','Yoklama','Sohbet']:['Giriş yap','Haftalık','Aylık','Yönetime not','Takvim','Gelişim','Taktik','Sohbet'];
 app.innerHTML=`<header><img src="logo.jpg" alt=""><h1>${yon?'Yönetim':esc(AD(ben))}</h1><button id="ck">Çıkış</button></header>
 <nav>${S.map(s=>`<button class="${s===sekme?'on':''}">${s==='Giriş yap'?'Bugünkü giriş':s}</button>`).join('')}</nav><section id="ic">Yükleniyor…</section>`;
 $('ck').onclick=()=>auth.signOut();
@@ -71,6 +72,7 @@ app.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{sekme=S[i];ciz(
 const ic=$('ic');
 ustKart();
 try{
+if(sekme==='Sohbet')return sohbet(ic);
 if(sekme==='Yoklama')return await yoklama(ic);
 if(takimMi())return await ek(ic);
 if(sekme==='Vitrin'){await vitrinYonet(ic);return await ekVitrin(ic)}
@@ -227,4 +229,17 @@ ic.querySelectorAll('[data-t]').forEach(b=>b.onclick=async()=>{try{await db.coll
 $('po').onchange=async()=>{const o=$('po').value,kutu=$('pf');kutu.innerHTML='';if(!o)return;const p=await belge('profil_'+o);
 kutu.innerHTML=`<label>Fotoğraf<input id="p_f" type="file" accept="image/*"></label><input id="p_c" placeholder="Cihaz" value="${esc(p.cihaz)}"><input id="p_i" placeholder="Instagram adı" value="${esc(p.instagram)}"><textarea id="p_h" rows="4" placeholder="Hakkında ve başarılar">${esc(p.hakkinda)}</textarea><button class="ana" id="p_k">Profili kaydet</button>`;
 $('p_k').onclick=async()=>{try{const f=$('p_f').files[0];await db.collection('ayarlar').doc('profil_'+o).set({foto:f?await kucult(f):p.foto||'',cihaz:$('p_c').value.trim(),instagram:$('p_i').value.trim().replace(/^@/,''),hakkinda:$('p_h').value.trim()});alert('Profil kaydedildi.');ciz()}catch(e){hata(e)}}}}
+let dinle=null,secili='grup';
+const dinlemeyiKes=()=>{if(dinle)dinle();dinle=null};
+function sohbet(ic){dinlemeyiKes();
+const kisiler=['yonetim',...OYUNCULAR].filter(x=>x!==ben),isim=x=>x==='yonetim'?'Yönetim':AD(x);
+if(secili!=='grup'&&!kisiler.includes(secili))secili='grup';
+ic.innerHTML=`<h2>Sohbet</h2><select id="kime"><option value="grup">Takım grubu</option>${kisiler.map(k=>`<option value="${k}" ${k===secili?'selected':''}>Özel: ${isim(k)}</option>`).join('')}</select>
+<div id="akis" style="height:45vh;overflow-y:auto"></div><input id="msj" maxlength="500" placeholder="Mesaj yaz" autocomplete="off"><button class="ana" id="gonder">Gönder</button>`;
+const kol=secili==='grup'?db.collection('grup'):db.collection('dm').doc([ben,secili].sort().join('_')).collection('m'),akis=$('akis');
+$('kime').onchange=e=>{secili=e.target.value;sohbet(ic)};
+dinle=kol.orderBy('zaman').limitToLast(50).onSnapshot(s=>{akis.innerHTML=s.docs.map(d=>{const m=d.data();return `<div class="satir" style="${m.kimden===ben?'margin-left:15%':'margin-right:15%'}"><b>${esc(isim(m.kimden))}</b> <small>${new Date(m.zaman).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</small><br>${esc(m.metin)}${yon&&secili==='grup'?`<br><button data-s="${d.id}">Sil</button>`:''}</div>`}).join('')||'<p>Henüz mesaj yok.</p>';
+akis.scrollTop=akis.scrollHeight;akis.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>kol.doc(b.dataset.s).delete().catch(hata))},e=>akis.textContent='Mesajlar alınamadı: '+e.message);
+const yolla=()=>{const metin=$('msj').value.trim();if(!metin)return;$('msj').value='';kol.add({kimden:ben,metin,zaman:Date.now()}).catch(hata)};
+$('gonder').onclick=yolla;$('msj').onkeydown=e=>{if(e.key==='Enter')yolla()}}
 </script></body></html>
