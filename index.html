@@ -1,7 +1,7 @@
 <!doctype html><html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>ÇAKIR ESPORTS | Takım Takip</title><link rel="icon" href="logo.jpg"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#000000"><link rel="apple-touch-icon" href="icon-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;700&family=Barlow:wght@400;600&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;700&family=Teko:wght@500;700&family=Barlow:wght@400;600&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root{--k:#ed1c24;--kk:#b51218;--g:#98999c;--y:#121212;--c:#2e2e2e;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;background:#000;color:#eee;font:16px/1.5 Barlow,sans-serif}
@@ -350,13 +350,33 @@ d.textContent=`${n} oyuncu bulundu. Sayıları, haritayı ve tarihi kontrol edip
 let menuStil='alt';
 const mvpPuan=(m,o)=>(+m.kill?.[o]||0)+(+m.asist?.[o]||0)*.5+(+m.hasar?.[o]||0)/200;
 async function mvpKart(m){const o=Object.keys(m.kill||{}).sort((a,b)=>mvpPuan(m,b)-mvpPuan(m,a))[0];if(!o)return;
-const logo=new Image();logo.src='logo.jpg';await logo.decode();const c=document.createElement('canvas'),g=c.getContext('2d');c.width=c.height=1080;
-const K=getComputedStyle(document.documentElement).getPropertyValue('--k').trim();
-const yaz=(t,y,f,r='#fff')=>{g.font=f;g.fillStyle=r;g.fillText(t,540,y,980)};
-g.fillStyle='#000';g.fillRect(0,0,1080,1080);g.strokeStyle=K;g.lineWidth=14;g.strokeRect(24,24,1032,1032);g.drawImage(logo,370,50,340,340);g.textAlign='center';
-yaz('MAÇIN MVP’Sİ',460,'bold 48px sans-serif',K);yaz(AD(o),590,'bold 130px sans-serif');
-[['KILL',m.kill?.[o]],['ASİST',m.asist?.[o]],['HASAR',m.hasar?.[o]]].forEach(([ad,v],i)=>{const x=220+i*320;g.font='bold 100px sans-serif';g.fillStyle='#fff';g.fillText(v??'-',x,780);g.font='32px sans-serif';g.fillStyle=K;g.fillText(ad,x,830)});
-yaz(`${m.harita} · ${m.sira}. sıra · ${m.tarih}`,930,'36px sans-serif','#bbb');yaz('ÇAKIR ESPORTS',1000,'bold 40px sans-serif');
+const resim=async u=>{const i=new Image();i.src=u;await i.decode();return i};
+const logo=await resim('logo.jpg');let foto=null;
+try{const p=await belge('profil_'+o);if(/^data:image\/jpeg;base64,[\w+\/=]+$/.test(p.foto))foto=await resim(p.foto)}catch(e){}
+const F="Teko, 'Arial Narrow', sans-serif";try{await Promise.all([document.fonts.load('700 100px Teko','İŞ0'),document.fonts.load('500 40px Teko','İŞ0')])}catch(e){}
+const c=document.createElement('canvas'),g=c.getContext('2d');c.width=1080;c.height=1350;
+const K=getComputedStyle(document.documentElement).getPropertyValue('--k').trim()||'#ed1c24';
+const yol=n=>{g.beginPath();n.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath()};
+const yaz=(t,x,y,boy,renk='#fff',hiza='center',en=1000,w=700)=>{g.font=`${w} ${boy}px ${F}`;g.fillStyle=renk;g.textAlign=hiza;g.fillText(t,x,y,en)};
+g.fillStyle='#070707';g.fillRect(0,0,1080,1350);
+const isik=g.createRadialGradient(540,520,60,540,520,760);isik.addColorStop(0,K);isik.addColorStop(1,'transparent');g.globalAlpha=.38;g.fillStyle=isik;g.fillRect(0,0,1080,1350);
+g.globalAlpha=.16;g.fillStyle=K;[[-80,190],[210,60],[830,40],[960,150]].forEach(([x,w])=>{yol([[x+420,0],[x+420+w,0],[x+w,1350],[x,1350]]);g.fill()});g.globalAlpha=1;
+g.strokeStyle='#ffffff08';g.lineWidth=2;for(let y=0;y<1350;y+=8){g.beginPath();g.moveTo(0,y);g.lineTo(1080,y);g.stroke()}
+const altigen=r=>[...Array(6).keys()].map(i=>{const a=Math.PI/3*i-Math.PI/2;return[540+r*Math.cos(a),530+r*Math.sin(a)]});
+g.save();g.shadowColor=K;g.shadowBlur=60;yol(altigen(340));g.fillStyle='#000';g.fill();g.restore();
+g.save();yol(altigen(336));g.clip();const im=foto||logo,boy=foto?Math.max(672/im.width,672/im.height):620/im.width;
+g.drawImage(im,540-im.width*boy/2,530-im.height*boy/2,im.width*boy,im.height*boy);g.restore();
+g.lineWidth=8;g.strokeStyle=K;yol(altigen(340));g.stroke();g.lineWidth=2;g.strokeStyle='#fff6';yol(altigen(362));g.stroke();
+g.drawImage(logo,40,34,110,110);yaz('ÇAKIR ESPORTS',166,90,54,'#fff','left');yaz(takim?'ACADEMY · PUBG MOBILE':'PUBG MOBILE',168,130,32,'#aaa','left',500,500);
+yaz('MAÇIN',1036,80,40,'#aaa','right');yaz('MVP’Sİ',1036,138,76,K,'right');
+yol([[90,840],[1030,840],[990,990],[50,990]]);g.fillStyle=K;g.fill();yol([[70,1000],[420,1000],[414,1012],[64,1012]]);g.fillStyle='#fff';g.fill();
+yaz(AD(o),540,964,158,'#fff','center',860);
+[['KILL',m.kill?.[o]],['ASİST',m.asist?.[o]],['HASAR',m.hasar?.[o]]].forEach(([ad,v],i)=>{const x=50+i*335;
+yol([[x+28,1040],[x+310,1040],[x+310,1192],[x+282,1220],[x,1220],[x,1068]]);g.fillStyle='#000c';g.fill();g.lineWidth=2;g.strokeStyle=K;g.stroke();
+yaz(v??'-',x+155,1150,130,'#fff','center',280);yaz(ad,x+155,1201,38,K,'center',280,500)});
+const kazandi=m.sira===1;if(kazandi){g.fillStyle='#f5b922';g.fillRect(50,1250,250,62);yaz('WWCD',175,1297,52,'#000')}
+else yaz(`${m.sira}. SIRA`,50,1298,56,'#fff','left');
+yaz(`${m.harita.toLocaleUpperCase('tr-TR')}  ·  ${m.tarih.split('-').reverse().join('.')}`,1030,1296,48,'#bbb','right',640,500);
 const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download=`mvp-${o}-${m.tarih}.png`;a.click()}
 const tablo=(baslik,satirlar)=>`<div class="tablo"><table><tr>${baslik.map(x=>`<th>${x}</th>`).join('')}</tr>${satirlar.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>`;
 function ozet(l,o){const a=l.filter(m=>o in(m.kill||{})),n=a.length,t=k=>a.reduce((s,m)=>s+(+m[k]?.[o]||0),0);return{n,kill:t('kill'),asist:t('asist'),hasar:n?Math.round(t('hasar')/n):0,yasam:n?+(t('yasam')/n).toFixed(1):0,kpm:n?+(t('kill')/n).toFixed(2):0}}
