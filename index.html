@@ -362,11 +362,11 @@ g.fillStyle='#070707';g.fillRect(0,0,1080,1350);
 const isik=g.createRadialGradient(540,520,60,540,520,760);isik.addColorStop(0,K);isik.addColorStop(1,'transparent');g.globalAlpha=.38;g.fillStyle=isik;g.fillRect(0,0,1080,1350);
 g.globalAlpha=.16;g.fillStyle=K;[[-80,190],[210,60],[830,40],[960,150]].forEach(([x,w])=>{yol([[x+420,0],[x+420+w,0],[x+w,1350],[x,1350]]);g.fill()});g.globalAlpha=1;
 g.strokeStyle='#ffffff08';g.lineWidth=2;for(let y=0;y<1350;y+=8){g.beginPath();g.moveTo(0,y);g.lineTo(1080,y);g.stroke()}
-const altigen=r=>[...Array(6).keys()].map(i=>{const a=Math.PI/3*i-Math.PI/2;return[540+r*Math.cos(a),530+r*Math.sin(a)]});
-g.save();g.shadowColor=K;g.shadowBlur=60;yol(altigen(340));g.fillStyle='#000';g.fill();g.restore();
-g.save();yol(altigen(336));g.clip();const im=foto||logo,boy=foto?Math.max(672/im.width,672/im.height):620/im.width;
-g.drawImage(im,540-im.width*boy/2,530-im.height*boy/2,im.width*boy,im.height*boy);g.restore();
-g.lineWidth=8;g.strokeStyle=K;yol(altigen(340));g.stroke();g.lineWidth=2;g.strokeStyle='#fff6';yol(altigen(362));g.stroke();
+const cerceve=d=>[[180-d+50,190-d],[900+d,190-d],[900+d,820+d-50],[900+d-50,820+d],[180-d,820+d],[180-d,190-d+50]];
+g.save();g.shadowColor=K;g.shadowBlur=60;yol(cerceve(0));g.fillStyle='#000';g.fill();g.restore();
+g.save();yol(cerceve(-4));g.clip();const ciz=(im,o)=>{const w=im.width*o,h=im.height*o;g.drawImage(im,540-w/2,505-h/2,w,h)};
+if(foto){g.filter='blur(30px) brightness(.45)';ciz(foto,Math.max(720/foto.width,630/foto.height)*1.15);g.filter='none';ciz(foto,Math.min(720/foto.width,630/foto.height))}else ciz(logo,660/logo.width);g.restore();
+g.lineWidth=8;g.strokeStyle=K;yol(cerceve(0));g.stroke();g.lineWidth=2;g.strokeStyle='#fff6';yol(cerceve(16));g.stroke();
 g.drawImage(logo,40,34,110,110);yaz('ÇAKIR ESPORTS',166,90,54,'#fff','left');yaz(takim?'ACADEMY · PUBG MOBILE':'PUBG MOBILE',168,130,32,'#aaa','left',500,500);
 yaz('MAÇIN',1036,80,40,'#aaa','right');yaz('MVP’Sİ',1036,138,76,K,'right');
 yol([[90,840],[1030,840],[990,990],[50,990]]);g.fillStyle=K;g.fill();yol([[70,1000],[420,1000],[414,1012],[64,1012]]);g.fillStyle='#fff';g.fill();
