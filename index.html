@@ -78,6 +78,7 @@ const ic=$('ic');
 await ustKart();
 try{
 if(['Karşılaştır','Turnuva','Rozetler'].includes(sekme))return await ekstra(ic);
+if(sekme==='Tablo')return await sonucTablosu(ic);
 if(sekme==='Maçlar')return await maclar(ic);
 if(sekme==='Sohbet')return sohbet(ic);
 if(sekme==='Yoklama')return await yoklama(ic);
@@ -266,7 +267,7 @@ if(!/^[a-z0-9]{2,20}$/.test(n)||n==='yonetim')return alert('2-20 karakter; yaln�
 if(OYUNCULAR.includes(n))return alert('Bu oyuncu zaten kadroda.');
 alert(`Giriş yapabilmesi için Firebase → Authentication → Add user ile ${n}${alanAdi()} hesabını da aç.`);listeKaydet([...OYUNCULAR,n])};
 ic.querySelectorAll('[data-cik]').forEach(b=>b.onclick=()=>{if(b.textContent!=='Eminim, çıkar'){b.textContent='Eminim, çıkar';return}listeKaydet(OYUNCULAR.filter(x=>x!==b.dataset.cik))})}
-const GRUPLAR=()=>yon?{'📊 Takip':['Bugün','Haftalık','Aylık','Yoklama','Gelişim'],'🏆 Maç':['Maçlar','Karşılaştır','Turnuva','Rozetler'],'🎮 Takım':['Takvim','Taktik','Sohbet','Duyurular'],'📥 Gelenler':['Gizli notlar','Başvurular','Öneriler'],'⚙️ Site':['Vitrin']}
+const GRUPLAR=()=>yon?{'📊 Takip':['Bugün','Haftalık','Aylık','Yoklama','Gelişim'],'🏆 Maç':['Maçlar','Tablo','Karşılaştır','Turnuva','Rozetler'],'🎮 Takım':['Takvim','Taktik','Sohbet','Duyurular'],'📥 Gelenler':['Gizli notlar','Başvurular','Öneriler'],'⚙️ Site':['Vitrin']}
 :{'✅ Giriş':['Giriş yap'],'📊 Raporum':['Haftalık','Aylık','Gelişim'],'🏆 Maç':['Maçlar','Karşılaştır','Turnuva','Rozetler'],'🎮 Takım':['Takvim','Taktik','Sohbet'],'✉️ Not':['Yönetime not']};
 function menu(){const G=GRUPLAR(),aktif=Object.keys(G).find(g=>G[g].includes(sekme))||Object.keys(G)[0];
 const dugme=(t,on,veri)=>`<button class="${on?'on':''}" ${veri}>${t==='Giriş yap'?'Bugünkü giriş':t==='Vitrin'?'Site ayarları':t}</button>`;
@@ -419,4 +420,63 @@ function takimSecici(){if(!yon)return;app.querySelector('header').insertAdjacent
 app.querySelectorAll('[data-takim]').forEach(b=>b.onclick=async()=>{takim=b.dataset.takim;secili='grup';Object.keys(acik).forEach(k=>delete acik[k]);await kadroYukle();ciz()})}
 async function akademiKadro(v){try{const f=firebase.firestore(),oku=async id=>(await f.collection('akademi_ayarlar').doc(id).get()).data()||{};
 const [o,r]=await Promise.all([oku('oyuncular'),oku('kadro')]);if(v.isConnected&&o.liste?.length)v.insertAdjacentHTML('beforeend',`<h2>Academy kadrosu</h2><div class="kadro">${o.liste.map(x=>`<div><b>${esc(AD(x))}</b><br><small>${esc(r[x])}</small></div>`).join('')}</div>`)}catch(e){console.error(e)}}
+const VURGU={'Kırmızı':'#ed1c24','Mavi':'#1e7bff','Yeşil':'#12a84a','Mor':'#9b3dff','Turuncu':'#f26a00','Pembe':'#e8217a','Altın':'#d9a514','Turkuaz':'#0fa3b1'};
+const sade=t=>String(t).toLocaleLowerCase('tr-TR').replace(/ı/g,'i').normalize('NFD').replace(/[^a-z0-9]/g,'');
+// Satır biçimi: Takım; WWCD; Sıra puanı; Kill puanı; Toplam (toplam boşsa hesaplanır)
+function satirCoz(metin){return metin.split('\n').map(x=>x.split(';').map(y=>y.trim())).filter(x=>x[0]).map(([ad,w,s,k,t])=>({ad,w:+w||0,s:+s||0,k:+k||0,t:t?+t||0:(+s||0)+(+k||0)})).sort((a,b)=>b.t-a.t)}
+const SABLONLAR=['Neon','Şeritli','Podyum'];
+function tabloCiz(l,{baslik,biz,renk,logo,sablon,arka}){const c=document.createElement('canvas'),g=c.getContext('2d'),W=1600,H=900;c.width=W;c.height=H;
+const yaz=(t,x,y,boy,r='#fff',hiza='center',en=1200,w=700)=>{g.font=`${w} ${boy}px Teko, 'Arial Narrow', sans-serif`;g.fillStyle=r;g.textAlign=hiza;g.fillText(t,x,y,en)};
+const kutu=(x,y,w,h,r,a=1)=>{g.globalAlpha=a;g.fillStyle=r;g.fillRect(x,y,w,h);g.globalAlpha=1};
+const cizgi=(x,y,w,h,r,k=3)=>{g.strokeStyle=r;g.lineWidth=k;g.strokeRect(x,y,w,h)};
+const yol=(n,r,a=1)=>{g.globalAlpha=a;g.fillStyle=r;g.beginPath();n.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill();g.globalAlpha=1};
+kutu(0,0,W,H,'#08090c');
+if(arka){const o=Math.max(W/arka.width,H/arka.height);g.drawImage(arka,(W-arka.width*o)/2,(H-arka.height*o)/2,arka.width*o,arka.height*o);kutu(0,0,W,H,'#000',.55)}
+else{[[1350,80,750],[100,880,600]].forEach(([x,y,r])=>{const i=g.createRadialGradient(x,y,20,x,y,r);i.addColorStop(0,renk);i.addColorStop(1,'transparent');g.globalAlpha=.4;g.fillStyle=i;g.fillRect(0,0,W,H);g.globalAlpha=1});
+for(let x=-H;x<W;x+=90)yol([[x,H],[x+H,0],[x+H+30,0],[x+30,H]],'#fff',.018)}
+if(sablon==='Neon'){g.save();g.shadowColor=renk;g.shadowBlur=25;g.strokeStyle=renk;g.lineWidth=5;[[0,120],[820,30]].forEach(([y,d])=>{g.beginPath();g.moveTo(-20,y+d);g.bezierCurveTo(450,y-60,1050,y+180,1620,y+d/2);g.stroke()});g.restore()}
+if(sablon==='Şeritli')[[0,0],[H-26,0]].forEach(([y])=>{kutu(0,y,W,26,renk);for(let x=-30;x<W;x+=60)yol([[x,y+26],[x+26,y],[x+52,y],[x+26,y+26]],'#000')});
+if(logo)g.drawImage(logo,50,45,150,150);
+yaz('ÇAKIR ESPORTS',225,105,66,'#fff','left',560);
+const B=baslik.toLocaleUpperCase('tr-TR');
+if(sablon==='Neon'){g.font='700 50px Teko';const w=Math.min(g.measureText(B).width,520)+40;kutu(225,128,w,60,renk);yaz(B,245,176,50,'#fff','left',520)}else yaz(B,227,176,60,renk,'left',560);
+const aranan=sade(biz),bizimMi=x=>aranan&&sade(x.ad).includes(aranan);
+l.slice(0,3).forEach((x,i)=>{const X=860+i*235,Y=72;yaz(`TOP ${i+1}`,X+105,58,38);kutu(X,Y,210,140,'#000',.75);cizgi(X,Y,210,140,bizimMi(x)?renk:['#d9a514','#b9bec6','#b0713c'][i],bizimMi(x)?6:3);
+if(bizimMi(x)&&logo)g.drawImage(logo,X+45,Y+4,120,120),yaz(x.ad.toLocaleUpperCase('tr-TR'),X+105,Y+134,24,'#fff','center',195);else{yaz(x.ad.toLocaleUpperCase('tr-TR'),X+105,Y+75,40,'#fff','center',185);yaz(x.t+' PUAN',X+105,Y+117,30,renk)}});
+const satir=Math.max(9,Math.ceil(l.length/2)),h=Math.min(62,570/satir),boy=Math.min(36,h*.68),ust=290;
+[0,1].forEach(s=>{const X=40+s*770,parca=l.slice(s*satir,(s+1)*satir);if(!parca.length)return;
+kutu(X,240,750,satir*h+60,'#000',.72);if(sablon==='Şeritli')kutu(X,240,750,46,renk);else kutu(X,284,750,3,renk);if(sablon==='Neon')cizgi(X,240,750,satir*h+60,renk,2);
+[['POS',45],['TAKIM',100],['WWCD',490],['KP',570],['PP',640],['TP',710]].forEach(([t,x],i)=>yaz(t,X+x,274,30,'#fff',i===1?'left':'center'));
+parca.forEach((x,i)=>{const y=ust+i*h,b=y+h/2+boy*.36,sira=s*satir+i+1,bizim=bizimMi(x);
+if(bizim)kutu(X+6,y+2,738,h-4,renk),cizgi(X+6,y+2,738,h-4,'#fff');else kutu(X+14,y+h-2,722,2,sablon==='Podyum'?'#fff':renk,.35);
+if(sablon==='Neon'&&!bizim)kutu(X+14,y+4,62,h-8,renk);
+if(sablon==='Podyum'&&!bizim)yol([[X+24,y+4],[X+76,y+4],[X+76,y+h-16],[X+64,y+h-4],[X+14,y+h-4],[X+14,y+14]],renk);
+yaz('#'+sira,X+45,b,boy);yaz(x.ad.toLocaleUpperCase('tr-TR'),X+100,b,boy,'#fff','left',345);
+[[490,x.w?'X'+x.w:''],[570,x.k],[640,x.s],[710,x.t]].forEach(([px,v])=>yaz(v,X+px,b,boy,'#fff','center',70))})});
+yaz('cakiresports.github.io',800,862,28,'#999','center',900,500);return c}
+async function tabloOku(dosyalar){const istek=`Bunlar bir PUBG Mobile turnuvasının genel puan tablosu görüntüleri. Tüm takımları sırasıyla oku ve yalnızca şu JSON'u döndür: {"takimlar":[{"ad":takım adı aynen,"wwcd":birincilik sayısı,"sira":sıralama puanı,"kill":kill puanı,"toplam":toplam puan}]}. KP/KILLS kill puanı, PP/PLACE sıralama puanı, TP/TOTAL toplamdır. WWCD sütununda X1 yazıyorsa 1, boşsa 0 yaz. İki sütunlu tablolarda önce sol sütunu, sonra sağ sütunu oku. Görünmeyen diğer değerlere null yaz, tahmin etme. Aynı takımı iki kez ekleme.`;
+const parcalar=[istek,...await Promise.all([...dosyalar].slice(0,4).map(resimHazirla))];let son;
+for(const m of await yapayZeka()){try{return JSON.parse((await m.generateContent(parcalar)).response.text()).takimlar}catch(e){son=e}}throw son}
+let tabloDurum={metin:'',baslik:'Genel puan durumu',biz:'ÇAKIR',renk:'Kırmızı',sablon:'Neon',arka:null};
+async function sonucTablosu(ic){const D=tabloDurum;
+ic.innerHTML=`<h2>Sonuç tablosu</h2><label>📷 Organizasyonun puan tablosu (en fazla 4 görüntü)<input id="tss" type="file" accept="image/*" multiple></label><p id="tsd"></p>
+<label>Başlık<input id="tb" value="${esc(D.baslik)}" maxlength="40"></label><label>Bizim takım adı (tabloda geçtiği gibi)<input id="tz2" value="${esc(D.biz)}"></label>
+<label>Takımlar: Takım; WWCD; Sıra puanı; Kill puanı; Toplam<textarea id="tm2" rows="8" placeholder="ÇAKIR ESPORTS; 1; 24; 31; 55">${esc(D.metin)}</textarea></label>
+<label>Tasarım<select id="tsb">${SABLONLAR.map(x=>`<option ${D.sablon===x?'selected':''}>${x}</option>`).join('')}</select></label><label>Arka plan resmi (isteğe bağlı)<input id="tar" type="file" accept="image/*"></label><p>İşaret rengi</p><div>${Object.entries(VURGU).map(([ad,r])=>`<button data-v="${ad}" aria-label="${ad}" title="${ad}" style="width:44px;height:44px;background:${r};margin:0 6px 6px 0;border:${D.renk===ad?'4px solid #fff':'1px solid #555'}"></button>`).join('')}</div>
+<p id="tdurum"></p><img id="tonz" alt="Tablo önizlemesi" style="width:100%"><button class="ana" id="tin">Tabloyu indir</button>`;
+const logo=new Image();logo.src='logo.jpg';await logo.decode().catch(()=>{});
+try{await Promise.all([document.fonts.load('700 40px Teko','İŞ0'),document.fonts.load('500 40px Teko','İŞ0')])}catch(e){}
+if(!$('tm2'))return;let tuval=null;
+const onizle=()=>{Object.assign(D,{metin:$('tm2').value,baslik:$('tb').value,biz:$('tz2').value});const l=satirCoz(D.metin).slice(0,32);
+if(!l.length){tuval=null;$('tonz').removeAttribute('src');$('tdurum').textContent='Görüntü yükle veya takımları elle yaz; önizleme burada çıkar.';return}
+tuval=tabloCiz(l,{...D,renk:VURGU[D.renk],logo});$('tonz').src=tuval.toDataURL('image/png');
+const i=l.findIndex(x=>sade(D.biz)&&sade(x.ad).includes(sade(D.biz)));$('tdurum').textContent=i<0?'⚠️ Bizim takım bulunamadı. Takım adını tablodaki gibi yaz.':`Biz ${i+1}. sıradayız (${l[i].t} puan).`};
+$('tsb').onchange=()=>{D.sablon=$('tsb').value;onizle()};
+$('tar').onchange=async()=>{const f=$('tar').files[0];try{D.arka=f?await createImageBitmap(f):null;onizle()}catch(e){hata(e)}};
+$('tm2').oninput=$('tb').oninput=$('tz2').oninput=onizle;
+ic.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{D.renk=b.dataset.v;ic.querySelectorAll('[data-v]').forEach(x=>x.style.border=x===b?'4px solid #fff':'1px solid #555');onizle()});
+$('tss').onchange=async()=>{const f=$('tss').files,d=$('tsd');if(!f.length)return;d.textContent='Tablo okunuyor…';
+try{const l=await tabloOku(f);const y=v=>v??'';$('tm2').value=l.map(x=>[String(x.ad).replace(/[;\n]/g,' '),y(x.wwcd),y(x.sira),y(x.kill),y(x.toplam)].join('; ')).join('\n');d.textContent=`${l.length} takım okundu. İsim ve puanları görüntüyle karşılaştır.`;onizle()}catch(e){console.error(e);d.textContent='Okunamadı: '+e.message}$('tss').value=''};
+$('tin').onclick=()=>{if(!tuval)return alert('Önce takımları ekle.');const a=document.createElement('a');a.href=tuval.toDataURL('image/png');a.download='cakir-tablo-'+gun()+'.png';a.click()};
+onizle()}
 </script></body></html>
